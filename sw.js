@@ -1,5 +1,5 @@
 /* 泰语词卡 Service Worker（build.py 按内容哈希生成，勿手改） */
-const CACHE = "thai-cards-ae73f9005a";
+const CACHE = "thai-cards-2adbb2c1bf";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
