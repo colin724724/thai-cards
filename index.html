@@ -297,8 +297,15 @@ body[data-view="list"] #view-list{display:flex}
   transform:translateY(105%);transition:transform .3s cubic-bezier(.3,.7,.3,1);
   max-height:80dvh;overflow-y:auto;
 }
+#authSheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
+  border-radius:24px 24px 0 0;padding:10px 22px calc(20px + var(--safe-b));
+  transform:translateY(105%);transition:transform .3s cubic-bezier(.3,.7,.3,1);
+  max-height:80dvh;overflow-y:auto;
+}
 body.sheet-open #sheet{transform:none}
-body.sheet-open #sheetBackdrop{opacity:1;pointer-events:auto}
+body.auth-open #authSheet{transform:none}
+body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-events:auto}
 .sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 16px}
 .sheet-title{font-size:18px;font-weight:800;margin-bottom:16px}
 .set-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -323,6 +330,21 @@ body.sheet-open #sheetBackdrop{opacity:1;pointer-events:auto}
 .gh-btns{display:flex;gap:8px;margin-top:8px}
 .gh-btn{height:40px;font-size:13px;flex:1;text-decoration:none}
 .gh-note{margin-top:8px;line-height:1.6}
+.gh-note a{color:var(--brand-text)}
+.auth-lead{line-height:1.7;margin-bottom:12px}
+.auth-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.auth-steps div{font-size:13px;color:var(--sub);line-height:1.6;background:var(--elev);border-radius:12px;padding:9px 12px}
+.auth-user{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.auth-avatar{
+  width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);
+  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;flex:none;
+}
+.icon-btn{position:relative}
+#btnAuth.on{color:var(--brand)}
+#btnAuth:not(.on)::after{
+  content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;
+  background:var(--brand);
+}
 .sheet-note{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.7;text-align:center}
 
 /* ---------- toast ---------- */
@@ -347,6 +369,9 @@ body.sheet-open #sheetBackdrop{opacity:1;pointer-events:auto}
   <header>
     <div class="hdr-title" id="hdrTitle"></div>
     <div class="hdr-count" id="hdrCount"></div>
+    <button class="icon-btn" id="btnAuth" aria-label="登录 / 云存档账户">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    </button>
     <button class="icon-btn" id="btnSettings" aria-label="设置">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
@@ -448,15 +473,7 @@ body.sheet-open #sheetBackdrop{opacity:1;pointer-events:auto}
   <div class="set-row gh-row">
     <div class="gh-head">
       <div><div class="set-label">GitHub 云存档</div><div class="set-desc" id="ghStatus">未登录 · 进度仅存本机</div></div>
-      <div class="seg"><button id="btnGhSync" hidden>同步</button><button id="btnGhLogout" hidden>退出</button></div>
-    </div>
-    <div id="ghLoginBox">
-      <input id="ghToken" type="password" class="gh-input" placeholder="粘贴 GitHub 令牌（gist 权限）" autocomplete="off">
-      <div class="gh-btns">
-        <a class="btn btn-ghost gh-btn" href="https://github.com/settings/tokens/new?scopes=gist&description=Thai%20Cards%20Save" target="_blank" rel="noopener">获取令牌</a>
-        <button class="btn btn-primary gh-btn" id="btnGhLogin">登录</button>
-      </div>
-      <div class="set-desc gh-note">令牌只存本机；存档为你账号下的私密 Gist，仅自己可见，可随时在 GitHub 撤销授权</div>
+      <div class="seg"><button id="btnGhOpen">登录</button><button id="btnGhSync" hidden>同步</button><button id="btnGhLogout" hidden>退出</button></div>
     </div>
   </div>
   <div class="set-row">
@@ -467,6 +484,36 @@ body.sheet-open #sheetBackdrop{opacity:1;pointer-events:auto}
   <div class="sheet-note">发音为预生成真人音色音频，离线可用<br>进度保存在本机浏览器中</div>
 </div>
 <div id="toast"></div>
+<div id="authSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-title" id="authTitle">登录 GitHub</div>
+  <div id="ghLoginBox">
+    <div class="set-desc auth-lead">不登录也能用，进度存本机。登录后自动同步到<b>你自己 GitHub 账号</b>下的私密 Gist：换设备登录即恢复；多人各自登录、存档互不可见。</div>
+    <div class="auth-steps">
+      <div>1 · 点「获取令牌」打开 GitHub（已预勾 gist 权限），选有效期后 Generate token</div>
+      <div>2 · 复制令牌，粘贴到下面输入框</div>
+      <div>3 · 点「登录」，自动在你账号下创建私密存档</div>
+    </div>
+    <input id="ghToken" type="password" class="gh-input" placeholder="粘贴 GitHub 令牌（gist 权限）" autocomplete="off">
+    <div class="gh-btns">
+      <a class="btn btn-ghost gh-btn" href="https://github.com/settings/tokens/new?scopes=gist&description=Thai%20Cards%20Save" target="_blank" rel="noopener">获取令牌</a>
+      <button class="btn btn-primary gh-btn" id="btnGhLogin">登录</button>
+    </div>
+    <div class="set-desc gh-note">没有账号？<a href="https://github.com/signup" target="_blank" rel="noopener">免费注册 GitHub</a>。令牌只存本机、直连 GitHub，网站和站长都看不到；可随时在 GitHub 撤销授权。</div>
+  </div>
+  <div id="ghAccountBox" style="display:none">
+    <div class="auth-user">
+      <span class="auth-avatar" id="authAvatar"></span>
+      <div><div class="set-label" id="authLogin"></div><div class="set-desc" id="authStatus"></div></div>
+    </div>
+    <div class="gh-btns">
+      <button class="btn btn-primary gh-btn" id="btnGhSync2">立即同步</button>
+      <a class="btn btn-ghost gh-btn" id="ghGistLink" href="#" target="_blank" rel="noopener">查看存档</a>
+    </div>
+    <button class="sheet-danger" id="btnGhLogout2">退出登录</button>
+    <div class="set-desc gh-note">存档为你账号下的私密 Gist，仅自己可见；退出只清除本机令牌，云存档保留。</div>
+  </div>
+</div>
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
 
 <script>
@@ -905,8 +952,11 @@ document.querySelectorAll("#tabbar button").forEach(b=>{
 
 /* ---------------- settings ---------------- */
 function openSheet(open){ document.body.classList.toggle("sheet-open", open); }
+function openAuth(open){ document.body.classList.toggle("auth-open", open); if(open) syncGhUI(); }
 $("btnSettings").addEventListener("click", ()=>{ syncSheet(); openSheet(true); });
-$("sheetBackdrop").addEventListener("click", ()=>openSheet(false));
+$("btnAuth").addEventListener("click", ()=>openAuth(true));
+$("btnGhOpen").addEventListener("click", ()=>{ openSheet(false); openAuth(true); });
+$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); });
 function syncSheet(){
   $("swSlow").classList.toggle("on", S.settings.slow);
   $("swAuto").classList.toggle("on", S.settings.auto);
@@ -1004,23 +1054,39 @@ async function ghApi(method, path, body){
 function envelope(){ return {v:2, updated:S.updated||0, words:S.words, current:S.current, settings:S.settings}; }
 function setGhStatus(msg){
   const el = $("ghStatus");
-  if(!GH){ el.textContent = "未登录 · 进度仅存本机"; return; }
-  if(msg){ el.textContent = msg; return; }
-  if(!navigator.onLine){ el.textContent = "@"+GH.login+" · 离线，联网后自动同步"; return; }
-  const t = GH.updated ? new Date(GH.updated) : null;
-  const pad = n => String(n).padStart(2,"0");
-  el.textContent = "@"+GH.login+" · 已同步 "+(t ? pad(t.getHours())+":"+pad(t.getMinutes()) : "—");
+  if(!GH){ el.textContent = "未登录 · 进度仅存本机"; }
+  else if(msg){ el.textContent = msg; }
+  else if(!navigator.onLine){ el.textContent = "@"+GH.login+" · 离线，联网后自动同步"; }
+  else {
+    const t = GH.updated ? new Date(GH.updated) : null;
+    const pad = n => String(n).padStart(2,"0");
+    el.textContent = "@"+GH.login+" · 已同步 "+(t ? pad(t.getHours())+":"+pad(t.getMinutes()) : "—");
+  }
+  const a = $("authStatus");
+  if(a) a.textContent = el.textContent;
 }
 function syncGhUI(){
-  $("ghLoginBox").style.display = GH ? "none" : "";
-  $("btnGhSync").hidden = !GH;
-  $("btnGhLogout").hidden = !GH;
+  const logged = !!GH;
+  $("ghLoginBox").style.display = logged ? "none" : "";
+  $("ghAccountBox").style.display = logged ? "" : "none";
+  $("btnGhSync").hidden = !logged;
+  $("btnGhLogout").hidden = !logged;
+  $("btnGhOpen").hidden = logged;
+  $("btnAuth").classList.toggle("on", logged);
+  $("btnAuth").setAttribute("aria-label", logged ? "云存档账户 @"+GH.login : "登录 / 云存档账户");
+  $("authTitle").textContent = logged ? "云存档账户" : "登录 GitHub";
+  if(logged){
+    $("authAvatar").textContent = GH.login.slice(0,1).toUpperCase();
+    $("authLogin").textContent = "@"+GH.login;
+    $("ghGistLink").href = "https://gist.github.com/"+GH.login+"/"+GH.gistId;
+  }
   setGhStatus();
+  $("authStatus").textContent = $("ghStatus").textContent;
 }
 function ghError(e){
   if(e && (e.status === 401 || e.status === 403)){
     setGhStatus("令牌失效或权限不足 · 请重新登录");
-    $("ghLoginBox").style.display = "";
+    openAuth(true);
   } else {
     setGhStatus("@"+GH.login+" · 同步失败，稍后自动重试");
   }
@@ -1084,26 +1150,31 @@ async function ghLogin(token){
     $("ghToken").value = "";
     await ghPull();
     syncGhUI();
+    openAuth(false);
     toast("已登录 @"+u.login+"，云存档开启");
   }catch(e){
     setGhStatus("登录失败：令牌无效、缺 gist 权限或网络错误");
   }
 }
-$("btnGhLogin").addEventListener("click", ()=>ghLogin($("ghToken").value));
-$("btnGhSync").addEventListener("click", async ()=>{
+async function doGhSync(){
   setGhStatus("同步中…");
   await ghPull();
   if(GH && (S.updated||0) > (GH.updated||0)) await ghPush();
   else setGhStatus();
   toast("同步完成");
-});
-$("btnGhLogout").addEventListener("click", ()=>{
+}
+function doGhLogout(){
   if(!confirm("退出仅清除本机令牌；云存档仍保留在你的 GitHub 账号里。确定退出？")) return;
   GH = null;
   try{ localStorage.removeItem(GH_KEY); }catch(e){}
   syncGhUI();
   toast("已退出，进度仍存本机");
-});
+}
+$("btnGhLogin").addEventListener("click", ()=>ghLogin($("ghToken").value));
+$("btnGhSync").addEventListener("click", doGhSync);
+$("btnGhSync2").addEventListener("click", doGhSync);
+$("btnGhLogout").addEventListener("click", doGhLogout);
+$("btnGhLogout2").addEventListener("click", doGhLogout);
 window.addEventListener("online", ()=>{ if(GH){ ghPull().then(()=>{ if((S.updated||0) > (GH.updated||0)) ghPush(); }); } });
 window.addEventListener("beforeunload", ()=>{
   if(GH && navigator.onLine && (S.updated||0) > (GH.updated||0)){
@@ -1126,7 +1197,10 @@ function toast(msg){
   toastTimer = setTimeout(()=>t.classList.remove("show"), 2400);
 }
 document.addEventListener("keydown", e=>{
-  if(document.body.classList.contains("sheet-open")){ if(e.key==="Escape") openSheet(false); return; }
+  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open")){
+    if(e.key==="Escape"){ openSheet(false); openAuth(false); }
+    return;
+  }
   if(document.body.dataset.view !== "study") return;
   if(e.code === "Space"){ e.preventDefault(); toggleReveal(); }
   else if(e.key === "ArrowLeft") rate(false);
