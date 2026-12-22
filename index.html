@@ -605,16 +605,23 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 .sync-seg button{flex:1;text-align:center}
 .sync-hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin-bottom:10px}
 .sync-code{
-  width:100%;min-height:120px;max-height:200px;border-radius:12px;border:1px solid var(--line);
+  width:100%;height:132px;border-radius:12px;border:1px solid var(--line);
   background:var(--elev);color:var(--ink);padding:10px 12px;font-size:12px;line-height:1.55;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;word-break:break-all;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:none;word-break:break-all;
+  -webkit-user-select:text;user-select:text;
 }
 .sync-code:focus{outline:2px solid var(--brand);border-color:transparent}
+#syncCodeIn{font-size:16px;line-height:1.5}
 .sync-meta{font-size:11.5px;color:var(--sub);margin-top:6px}
 .sync-msg{margin-top:10px;font-size:13px;line-height:1.5;color:var(--sub);display:none}
 .sync-msg.show{display:block}
 .sync-msg.err{color:var(--no-text)}
 #syncSheet .btn-ghost{background:var(--elev);border:1px solid var(--line);box-shadow:none}
+@media (max-width:375px){
+  .set-row.backup-row{flex-direction:column;align-items:stretch;gap:8px}
+  .set-row.backup-row .seg{width:100%}
+  .set-row.backup-row .seg button{flex:1}
+}
 .auth-user{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .auth-avatar{
   width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);
@@ -802,7 +809,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
       <div class="seg"><button id="btnGhOpen">登录</button><button id="btnGhSync" hidden>同步</button><button id="btnGhLogout" hidden>退出</button></div>
     </div>
   </div>
-  <div class="set-row">
+  <div class="set-row backup-row">
     <div><div class="set-label">进度备份</div><div class="set-desc">导出文件，或复制「同步码」发微信，换机/清数据后恢复</div></div>
     <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button><button id="btnSync">同步码</button></div>
   </div>
@@ -869,7 +876,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
   </div>
   </div>
 </div>
-<div id="syncSheet">
+<div id="syncSheet" role="dialog" aria-modal="true" aria-label="同步码">
   <div class="sheet-head">
     <div class="sheet-grip"></div>
     <div class="sheet-title">同步码 · 免账号</div>
@@ -881,7 +888,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
       <button data-sync="restore">粘贴恢复</button>
     </div>
     <div id="syncGenBox">
-      <div class="sync-hint">把下面这串「同步码」复制后发到微信「文件传输助手」或任意聊天；在另一台设备打开本应用 → 设置 → 同步码 → 粘贴恢复。<b>无需注册账号、无需令牌</b>，进度随码走。</div>
+      <div class="sync-hint">把下面这串「同步码」复制后发到微信「文件传输助手」或发给自己；在另一台设备打开本应用 → 设置 → 同步码 → 粘贴恢复。<b>无需注册账号、无需令牌</b>，进度随码走。</div>
       <textarea id="syncCodeOut" class="sync-code" readonly aria-label="同步码"></textarea>
       <div class="sync-meta" id="syncMeta"></div>
       <div class="gh-btns">
@@ -892,6 +899,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
       <div class="sync-hint">在输入框里长按 → 粘贴另一台设备发来的同步码，然后点「恢复进度」。恢复会<b>覆盖本机当前进度</b>。</div>
       <textarea id="syncCodeIn" class="sync-code" placeholder="在此粘贴同步码" aria-label="粘贴同步码"></textarea>
       <div class="gh-btns">
+        <button class="btn btn-ghost gh-btn" id="btnPasteSync" type="button">粘贴</button>
         <button class="btn btn-primary gh-btn" id="btnRestoreSync">恢复进度</button>
       </div>
       <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
@@ -1756,13 +1764,23 @@ async function pasteTokenFromClipboard(){
   inp.focus();
   toast("请长按输入框选择「粘贴」");
 }
-$("btnSync").addEventListener("click", ()=>openSync(true));
+async function pasteSyncFromClipboard(){
+  const inp = $("syncCodeIn");
+  try{
+    const t = await navigator.clipboard.readText();
+    if(t && t.trim()){ inp.value = t.trim(); setSyncMsg(""); toast("已粘贴，点「恢复进度」"); return; }
+  }catch(e){}
+  inp.focus();
+  toast("请长按输入框选择「粘贴」");
+}
+$("btnSync").addEventListener("click", ()=>{ openSheet(false); openSync(true); });
 $("btnSyncClose").addEventListener("click", ()=>openSync(false));
 document.querySelectorAll("#segSync button").forEach(b=>b.addEventListener("click", ()=>setSyncMode(b.dataset.sync)));
 $("btnCopySync").addEventListener("click", copySyncCode);
 $("btnRestoreSync").addEventListener("click", restoreSyncCode);
 $("syncCodeOut").addEventListener("focus", e=>e.target.select());
 $("btnPasteToken").addEventListener("click", pasteTokenFromClipboard);
+$("btnPasteSync").addEventListener("click", pasteSyncFromClipboard);
 
 /* ---------------- 云存档（GitHub Gist / Gitee 代码片段，双线路） ---------------- */
 const GH_KEY = "thaiCards.gh";
