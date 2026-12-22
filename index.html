@@ -570,6 +570,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
 .seg{display:flex;background:var(--elev);border-radius:999px;padding:3px;gap:3px;flex:none}
 .seg button{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.auth-provider{margin-bottom:14px}
 .sheet-danger{margin-top:18px;width:100%;height:48px;border-radius:999px;background:var(--no-soft);color:var(--no-text);font-size:15px;font-weight:600}
 .gh-row{flex-direction:column;align-items:stretch;gap:10px}
 .gh-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -684,7 +685,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
         </div>
         <div id="resumeBox"></div>
         <div class="lesson-list" id="lessonList"></div>
-        <div class="ver-line">@2026 V0.92</div>
+        <div class="ver-line">@2026 V0.93</div>
       </div>
     </section>
 
@@ -768,7 +769,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
   </div>
   <div class="set-row gh-row">
     <div class="gh-head">
-      <div><div class="set-label">GitHub 云存档</div><div class="set-desc" id="ghStatus">未登录 · 进度仅存本机</div></div>
+      <div><div class="set-label" id="cloudLabel">云存档</div><div class="set-desc" id="ghStatus">未登录 · 进度仅存本机</div></div>
       <div class="seg"><button id="btnGhOpen">登录</button><button id="btnGhSync" hidden>同步</button><button id="btnGhLogout" hidden>退出</button></div>
     </div>
   </div>
@@ -784,7 +785,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     <div class="sponsor-cap">喜欢这个小网站？赞赏一杯，鼓励作者继续更新</div>
     <div class="sponsor-hint">点按放大 · 微信内长按识别</div>
   </div>
-  <div class="ver-line ver-sheet">@2026 V0.92</div>
+  <div class="ver-line ver-sheet">@2026 V0.93</div>
   </div>
 </div>
 
@@ -803,23 +804,23 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
 <div id="authSheet">
   <div class="sheet-head">
     <div class="sheet-grip"></div>
-    <div class="sheet-title" id="authTitle">登录 GitHub</div>
+    <div class="sheet-title" id="authTitle">登录 Gitee</div>
     <button class="sheet-close" id="btnAuthClose" aria-label="关闭登录">✕</button>
   </div>
   <div class="sheet-body">
   <div id="ghLoginBox">
-    <div class="set-desc auth-lead">不登录也能用，进度存本机。登录后自动同步到<b>你自己 GitHub 账号</b>下的私密 Gist：换设备登录即恢复；多人各自登录、存档互不可见。</div>
-    <div class="auth-steps">
-      <div>1 · 点「获取令牌」打开 GitHub（已预勾 gist 权限），选有效期后 Generate token</div>
-      <div>2 · 复制令牌，粘贴到下面输入框</div>
-      <div>3 · 点「登录」，自动在你账号下创建私密存档</div>
+    <div class="seg auth-provider" id="segProvider">
+      <button data-provider="gitee">Gitee · 国内</button>
+      <button data-provider="github">GitHub</button>
     </div>
-    <input id="ghToken" type="password" class="gh-input" placeholder="粘贴 GitHub 令牌（gist 权限）" autocomplete="off">
+    <div class="set-desc auth-lead" id="authLead"></div>
+    <div class="auth-steps" id="authSteps"></div>
+    <input id="ghToken" type="password" class="gh-input" placeholder="粘贴令牌" autocomplete="off">
     <div class="gh-btns">
-      <a class="btn btn-ghost gh-btn" href="https://github.com/settings/tokens/new?scopes=gist&description=Thai%20Cards%20Save" target="_blank" rel="noopener">获取令牌</a>
+      <a class="btn btn-ghost gh-btn" id="getTokenLink" href="#" target="_blank" rel="noopener">获取令牌</a>
       <button class="btn btn-primary gh-btn" id="btnGhLogin">登录</button>
     </div>
-    <div class="set-desc gh-note">没有账号？<a href="https://github.com/signup" target="_blank" rel="noopener">免费注册 GitHub</a>。令牌只存本机、直连 GitHub，网站和站长都看不到；可随时在 GitHub 撤销授权。</div>
+    <div class="set-desc gh-note" id="authNote"></div>
   </div>
   <div id="ghAccountBox" style="display:none">
     <div class="auth-user">
@@ -831,7 +832,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
       <a class="btn btn-ghost gh-btn" id="ghGistLink" href="#" target="_blank" rel="noopener">查看存档</a>
     </div>
     <button class="sheet-danger" id="btnGhLogout2">退出登录</button>
-    <div class="set-desc gh-note">存档为你账号下的私密 Gist，仅自己可见；退出只清除本机令牌，云存档保留。</div>
+    <div class="set-desc gh-note" id="authAcctNote">存档为你账号下的私密 Gist，仅自己可见；退出只清除本机令牌，云存档保留。</div>
   </div>
   </div>
 </div>
@@ -1586,25 +1587,105 @@ $("fileImport").addEventListener("change", e=>{
   r.readAsText(f);
 });
 
-/* ---------------- GitHub 云存档（私密 Gist） ---------------- */
+/* ---------------- 云存档（GitHub Gist / Gitee 代码片段，双线路） ---------------- */
 const GH_KEY = "thaiCards.gh";
 const GH_FILE = "thai-cards-progress.json";
 const GH_DESC = "thai-cards-save";
+const PROVIDERS = {
+  gitee:{
+    label:"Gitee", api:"https://gitee.com/api/v5",
+    tokenUrl:"https://gitee.com/profile/personal_access_tokens/new",
+    tokenPh:"粘贴 Gitee 私人令牌（gists 权限）",
+    storeNoun:"私密代码片段",
+    lead:'不登录也能用，进度存本机。登录后自动同步到<b>你自己 Gitee（码云）账号</b>下的私密代码片段：国内可稳定访问，换设备登录即恢复；多人各自登录、存档互不可见。',
+    steps:[
+      '1 · 点「获取令牌」打开 Gitee，勾选 gists 权限（user_info 默认必选），生成新令牌',
+      '2 · 复制令牌，粘贴到下面输入框',
+      '3 · 点「登录」，自动在你账号下创建私密存档'
+    ],
+    note:'没有账号？<a href="https://gitee.com/signup" target="_blank" rel="noopener">免费注册 Gitee</a>。令牌只存本机、直连 Gitee，网站和站长都看不到；可随时在 Gitee 撤销授权。',
+    acctNote:'存档为你账号下的私密代码片段，仅自己可见；退出只清除本机令牌，云存档保留。',
+    gistUrl:(login,id)=>"https://gitee.com/"+login+"/codes/"+id
+  },
+  github:{
+    label:"GitHub", api:"https://api.github.com",
+    tokenUrl:"https://github.com/settings/tokens/new?scopes=gist&description=Thai%20Cards%20Save",
+    tokenPh:"粘贴 GitHub 令牌（gist 权限）",
+    storeNoun:"私密 Gist",
+    lead:'不登录也能用，进度存本机。登录后自动同步到<b>你自己 GitHub 账号</b>下的私密 Gist：换设备登录即恢复；多人各自登录、存档互不可见。',
+    steps:[
+      '1 · 点「获取令牌」打开 GitHub（已预勾 gist 权限），选有效期后 Generate token',
+      '2 · 复制令牌，粘贴到下面输入框',
+      '3 · 点「登录」，自动在你账号下创建私密存档'
+    ],
+    note:'没有账号？<a href="https://github.com/signup" target="_blank" rel="noopener">免费注册 GitHub</a>。令牌只存本机、直连 GitHub，网站和站长都看不到；可随时在 GitHub 撤销授权。',
+    acctNote:'存档为你账号下的私密 Gist，仅自己可见；退出只清除本机令牌，云存档保留。',
+    gistUrl:(login,id)=>"https://gist.github.com/"+login+"/"+id
+  }
+};
 let GH = null;
 try{ GH = JSON.parse(localStorage.getItem(GH_KEY)) || null; }catch(e){}
+if(GH && !GH.provider) GH.provider = "github"; // 兼容旧版本机存档
+let loginProvider = "gitee";
+try{ loginProvider = localStorage.getItem("thaiCards.provider") || "gitee"; }catch(e){}
+if(!PROVIDERS[loginProvider]) loginProvider = "gitee";
 let ghBusy = false, ghTimer = null;
 function ghSave(){ try{ localStorage.setItem(GH_KEY, JSON.stringify(GH)); }catch(e){} }
-function ghHeaders(){ return {Authorization:"Bearer "+GH.token, Accept:"application/vnd.github+json"}; }
-async function ghApi(method, path, body){
-  const r = await fetch("https://api.github.com"+path, {
-    method,
-    headers: Object.assign({"Content-Type":"application/json"}, ghHeaders()),
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if(!r.ok) throw Object.assign(new Error("github "+r.status), {status:r.status});
-  return r.status === 204 ? null : r.json();
-}
 function envelope(){ return {v:2, updated:S.updated||0, words:S.words, current:S.current, settings:S.settings, last:S.last||null}; }
+
+/* 统一请求：GitHub 用 Bearer 头；Gitee 用 access_token（GET 走 query、写操作进 body） */
+function cloudReq(provider, method, path, token, body){
+  const P = PROVIDERS[provider];
+  let url = P.api + path;
+  const headers = {};
+  let payload = body ? Object.assign({}, body) : null;
+  if(provider === "github"){
+    headers.Authorization = "Bearer "+token;
+    headers.Accept = "application/vnd.github+json";
+    if(payload) headers["Content-Type"] = "application/json";
+  } else if(method === "GET" || method === "DELETE"){
+    url += (url.indexOf("?")>=0 ? "&" : "?") + "access_token="+encodeURIComponent(token);
+  } else {
+    payload = Object.assign(payload||{}, {access_token:token});
+    headers["Content-Type"] = "application/json";
+  }
+  return fetch(url, {method, headers, body: payload ? JSON.stringify(payload) : undefined})
+    .then(r=>{ if(!r.ok) throw Object.assign(new Error(provider+" "+r.status), {status:r.status}); return r.status===204 ? null : r.json(); });
+}
+async function cloudUser(provider, token){
+  const u = await cloudReq(provider, "GET", "/user", token);
+  return u.login || u.username || u.name;
+}
+async function cloudFindOrCreate(provider, token){
+  const gists = await cloudReq(provider, "GET", "/gists?per_page=100", token);
+  let g = (gists||[]).find(x => x && x.description===GH_DESC && (!x.files || x.files[GH_FILE]));
+  if(!g){
+    const body = {description:GH_DESC, public:false, files:{[GH_FILE]:{content:JSON.stringify(envelope())}}};
+    let lastErr = null; // Gitee 新建片段偶发失败，重试几次
+    for(let i=0;i<3;i++){
+      try{ g = await cloudReq(provider, "POST", "/gists", token, body); break; }
+      catch(e){ lastErr = e; if(e.status===401 || e.status===403) throw e; await new Promise(r=>setTimeout(r, 800*(i+1))); }
+    }
+    if(!g) throw lastErr || new Error("create");
+  }
+  return g.id;
+}
+function parseStoreContent(c){
+  if(c && typeof c==="object") return c;
+  if(typeof c!=="string") return null;
+  try{ return JSON.parse(c); }catch(e){}
+  try{ const bin=atob(c); const bytes=Uint8Array.from(bin, ch=>ch.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(bytes)); }catch(e){}
+  return null;
+}
+async function cloudRead(provider, token, id){
+  const g = await cloudReq(provider, "GET", "/gists/"+id, token);
+  const f = g && g.files && g.files[GH_FILE];
+  return f ? parseStoreContent(f.content) : null;
+}
+async function cloudWrite(provider, token, id){
+  await cloudReq(provider, "PATCH", "/gists/"+id, token, {files:{[GH_FILE]:{content:JSON.stringify(envelope())}}});
+}
+
 function refreshAfterData(){
   const v = document.body.dataset.view;
   if(v==="home") renderHome();
@@ -1617,8 +1698,8 @@ function syncAuthDot(){
 }
 function setGhStatus(msg){
   const el = $("ghStatus");
-  if(!GH){ el.textContent = "未登录 · 进度仅存本机"; }
-  else if(msg){ el.textContent = msg; }
+  if(msg){ el.textContent = msg; }
+  else if(!GH){ el.textContent = "未登录 · 进度仅存本机"; }
   else if(!navigator.onLine){ el.textContent = "@"+GH.login+" · 离线，联网后自动同步"; }
   else {
     const t = GH.updated ? new Date(GH.updated) : null;
@@ -1629,8 +1710,18 @@ function setGhStatus(msg){
   if(a) a.textContent = el.textContent;
   syncAuthDot();
 }
+function renderLoginProvider(){
+  const P = PROVIDERS[loginProvider];
+  document.querySelectorAll("#segProvider button").forEach(b=>b.classList.toggle("on", b.dataset.provider===loginProvider));
+  $("authLead").innerHTML = P.lead;
+  $("authSteps").innerHTML = P.steps.map(s=>"<div>"+s+"</div>").join("");
+  $("ghToken").placeholder = P.tokenPh;
+  $("getTokenLink").href = P.tokenUrl;
+  $("authNote").innerHTML = P.note;
+}
 function syncGhUI(){
   const logged = !!GH;
+  const P = PROVIDERS[logged ? GH.provider : loginProvider];
   $("ghLoginBox").style.display = logged ? "none" : "";
   $("ghAccountBox").style.display = logged ? "" : "none";
   $("btnGhSync").hidden = !logged;
@@ -1638,11 +1729,15 @@ function syncGhUI(){
   $("btnGhOpen").hidden = logged;
   $("btnAuth").classList.toggle("on", logged);
   $("btnAuth").setAttribute("aria-label", logged ? "云存档账户 @"+GH.login : "登录 / 云存档账户");
-  $("authTitle").textContent = logged ? "云存档账户" : "登录 GitHub";
+  $("authTitle").textContent = logged ? ("云存档账户 · "+P.label) : ("登录 "+P.label);
+  $("cloudLabel").textContent = logged ? (P.label+" 云存档") : "云存档";
   if(logged){
     $("authAvatar").textContent = GH.login.slice(0,1).toUpperCase();
     $("authLogin").textContent = "@"+GH.login;
-    $("ghGistLink").href = "https://gist.github.com/"+GH.login+"/"+GH.gistId;
+    $("ghGistLink").href = P.gistUrl(GH.login, GH.gistId);
+    $("authAcctNote").textContent = P.acctNote;
+  } else {
+    renderLoginProvider();
   }
   setGhStatus();
   $("authStatus").textContent = $("ghStatus").textContent;
@@ -1659,7 +1754,7 @@ async function ghPush(){
   if(!GH || ghBusy || !navigator.onLine) return;
   ghBusy = true; setGhStatus("同步中…");
   try{
-    await ghApi("PATCH", "/gists/"+GH.gistId, {files:{[GH_FILE]:{content:JSON.stringify(envelope())}}});
+    await cloudWrite(GH.provider, GH.token, GH.gistId);
     GH.updated = S.updated; ghSave(); setGhStatus();
   }catch(e){ ghError(e); }
   ghBusy = false;
@@ -1673,10 +1768,7 @@ function schedulePush(){
 async function ghPull(){
   if(!GH || !navigator.onLine) return;
   try{
-    const g = await ghApi("GET", "/gists/"+GH.gistId);
-    const f = g.files && g.files[GH_FILE];
-    if(!f) return;
-    const data = JSON.parse(f.content);
+    const data = await cloudRead(GH.provider, GH.token, GH.gistId);
     if(data && data.words && (data.updated||0) > (S.updated||0)){
       S.words = data.words;
       if(data.current && data.current.type) S.current = data.current;
@@ -1689,37 +1781,25 @@ async function ghPull(){
     GH.updated = Math.max(GH.updated||0, S.updated||0); ghSave(); setGhStatus();
   }catch(e){ ghError(e); }
 }
-async function ghLogin(token){
+async function ghLogin(token, provider){
   token = (token||"").trim();
   if(!token){ toast("请先粘贴令牌"); return; }
+  provider = provider || loginProvider;
+  const P = PROVIDERS[provider];
   setGhStatus("验证中…");
-  const h = {Authorization:"Bearer "+token, Accept:"application/vnd.github+json"};
   try{
-    const ur = await fetch("https://api.github.com/user", {headers:h});
-    if(!ur.ok) throw Object.assign(new Error("auth"), {status:ur.status});
-    const u = await ur.json();
-    const gr = await fetch("https://api.github.com/gists?per_page=100", {headers:h});
-    if(!gr.ok) throw Object.assign(new Error("gist"), {status:gr.status});
-    const gists = await gr.json();
-    let g = (gists||[]).find(x => x.description === GH_DESC && x.files && x.files[GH_FILE]);
-    if(!g){
-      const cr = await fetch("https://api.github.com/gists", {
-        method:"POST",
-        headers:Object.assign({"Content-Type":"application/json"}, h),
-        body:JSON.stringify({description:GH_DESC, public:false, files:{[GH_FILE]:{content:JSON.stringify(envelope())}}})
-      });
-      if(!cr.ok) throw Object.assign(new Error("create"), {status:cr.status});
-      g = await cr.json();
-    }
-    GH = {token, login:u.login, gistId:g.id, updated:0};
+    const login = await cloudUser(provider, token);
+    const gistId = await cloudFindOrCreate(provider, token);
+    GH = {provider, token, login, gistId, updated:0};
     ghSave();
+    try{ localStorage.setItem("thaiCards.provider", provider); }catch(e){}
     $("ghToken").value = "";
     await ghPull();
     syncGhUI();
     openAuth(false);
-    toast("已登录 @"+u.login+"，云存档开启");
+    toast("已登录 @"+login+"，"+P.label+" 云存档开启");
   }catch(e){
-    setGhStatus("登录失败：令牌无效、缺 gist 权限或网络错误");
+    setGhStatus("登录失败：令牌无效、缺权限或网络错误");
   }
 }
 async function doGhSync(){
@@ -1730,13 +1810,20 @@ async function doGhSync(){
   toast("同步完成");
 }
 function doGhLogout(){
-  if(!confirm("退出仅清除本机令牌；云存档仍保留在你的 GitHub 账号里。确定退出？")) return;
+  const P = PROVIDERS[GH ? GH.provider : "github"];
+  if(!confirm("退出仅清除本机令牌；云存档仍保留在你的 "+P.label+" 账号里。确定退出？")) return;
   GH = null;
   try{ localStorage.removeItem(GH_KEY); }catch(e){}
   syncGhUI();
   toast("已退出，进度仍存本机");
 }
-$("btnGhLogin").addEventListener("click", ()=>ghLogin($("ghToken").value));
+$("btnGhLogin").addEventListener("click", ()=>ghLogin($("ghToken").value, loginProvider));
+document.querySelectorAll("#segProvider button").forEach(b=>b.addEventListener("click", ()=>{
+  loginProvider = b.dataset.provider;
+  try{ localStorage.setItem("thaiCards.provider", loginProvider); }catch(e){}
+  renderLoginProvider();
+  $("authTitle").textContent = "登录 "+PROVIDERS[loginProvider].label;
+}));
 $("btnGhSync").addEventListener("click", doGhSync);
 $("btnGhSync2").addEventListener("click", doGhSync);
 $("btnGhLogout").addEventListener("click", doGhLogout);
@@ -1746,11 +1833,17 @@ window.addEventListener("beforeunload", ()=>{
   save(true);
   if(GH && navigator.onLine && (S.updated||0) > (GH.updated||0)){
     try{
-      fetch("https://api.github.com/gists/"+GH.gistId, {
-        method:"PATCH", keepalive:true,
-        headers:Object.assign({"Content-Type":"application/json"}, ghHeaders()),
-        body:JSON.stringify({files:{[GH_FILE]:{content:JSON.stringify(envelope())}}})
-      });
+      const P = PROVIDERS[GH.provider];
+      const headers = {};
+      const body = {files:{[GH_FILE]:{content:JSON.stringify(envelope())}}};
+      if(GH.provider === "github"){
+        headers.Authorization = "Bearer "+GH.token;
+        headers.Accept = "application/vnd.github+json";
+      } else {
+        body.access_token = GH.token;
+      }
+      headers["Content-Type"] = "application/json";
+      fetch(P.api+"/gists/"+GH.gistId, {method:"PATCH", keepalive:true, headers, body:JSON.stringify(body)});
     }catch(e){}
   }
 });
