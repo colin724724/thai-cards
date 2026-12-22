@@ -494,7 +494,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
 }
 .icon-btn{position:relative}
 #btnAuth.on{color:var(--brand)}
-#btnAuth.on::after{
+#btnAuth.pending::after{
   content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;
   background:var(--ok);
 }
@@ -766,6 +766,7 @@ function save(skipPush){
   S.updated = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
   if(!skipPush) schedulePush();
+  syncAuthDot();
 }
 function wState(th){ return S.words[th]; }
 function statusOf(th){
@@ -1442,6 +1443,9 @@ function refreshAfterData(){
   else if(v==="done") showView("home");
   else showView(v);
 }
+function syncAuthDot(){
+  $("btnAuth").classList.toggle("pending", !!GH && (ghBusy || (S.updated||0) > (GH.updated||0)));
+}
 function setGhStatus(msg){
   const el = $("ghStatus");
   if(!GH){ el.textContent = "未登录 · 进度仅存本机"; }
@@ -1454,6 +1458,7 @@ function setGhStatus(msg){
   }
   const a = $("authStatus");
   if(a) a.textContent = el.textContent;
+  syncAuthDot();
 }
 function syncGhUI(){
   const logged = !!GH;
@@ -1489,6 +1494,7 @@ async function ghPush(){
     GH.updated = S.updated; ghSave(); setGhStatus();
   }catch(e){ ghError(e); }
   ghBusy = false;
+  syncAuthDot();
 }
 function schedulePush(){
   if(!GH) return;
