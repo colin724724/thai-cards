@@ -684,7 +684,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
         </div>
         <div id="resumeBox"></div>
         <div class="lesson-list" id="lessonList"></div>
-        <div class="ver-line">@2026 V0.91</div>
+        <div class="ver-line">@2026 V0.92</div>
       </div>
     </section>
 
@@ -784,7 +784,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     <div class="sponsor-cap">喜欢这个小网站？赞赏一杯，鼓励作者继续更新</div>
     <div class="sponsor-hint">点按放大 · 微信内长按识别</div>
   </div>
-  <div class="ver-line ver-sheet">@2026 V0.91</div>
+  <div class="ver-line ver-sheet">@2026 V0.92</div>
   </div>
 </div>
 
@@ -1126,13 +1126,24 @@ function rate(ok){
   animating = true;
   stopAll();
   const card = $("card");
-  card.classList.add(ok ? "exit-ok" : "exit-no");
+  /* 答题即显义：滑动 / 点按 认识·不认识 后自动亮出中文+罗马音（同点卡效果），
+     停留片刻供阅读再飞出换卡，无需多点一下。强制置 revealed=true（幂等），
+     即便此前已点卡显示过也不会被反向隐藏。 */
+  revealed = true;
+  card.classList.add("revealed");
+  const box = $("exampleBox");
+  if(box) box.classList.add("revealed");
+  const h = $("revealHint");
+  if(h) h.textContent = "再点一下隐藏";
   setTimeout(()=>{
-    animating = false;
-    session.pos++;
-    if(session.pos >= session.queue.length){ showDone(false); }
-    else renderCard();
-  }, 260);
+    card.classList.add(ok ? "exit-ok" : "exit-no");
+    setTimeout(()=>{
+      animating = false;
+      session.pos++;
+      if(session.pos >= session.queue.length){ showDone(false); }
+      else renderCard();
+    }, 260);
+  }, 650);
 }
 
 /* ---------------- drag / tap ---------------- */
