@@ -283,7 +283,6 @@ body[data-view="list"] #view-list{display:flex}
   content:"当前";font-size:10px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);
   padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px;
 }
-.lesson-book{font-size:12px;color:var(--sub)}
 .lesson-title{font-size:18px;font-weight:700;margin:2px 0 10px}
 .lesson-meta{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-bottom:8px;font-variant-numeric:tabular-nums}
 .lesson-pct{margin-left:auto;font-weight:700;color:var(--ok-text)}
@@ -300,6 +299,20 @@ body[data-view="list"] #view-list{display:flex}
   border:2px dashed var(--line);border-radius:18px;padding:20px;text-align:center;
   color:var(--sub);font-size:13px;line-height:1.7;
 }
+.book-card{
+  background:var(--elev);border-radius:18px;padding:14px 16px;margin-bottom:12px;
+  cursor:pointer;transition:transform .1s;
+}
+.book-card:active{transform:scale(.985)}
+.book-top{display:flex;align-items:center;gap:8px}
+.book-ico{width:18px;height:18px;flex:none;color:var(--brand)}
+.book-title{font-size:16px;font-weight:800;flex:1;min-width:0}
+.book-top .grp-chev{width:16px;height:16px;opacity:.6}
+.book-card.open .grp-chev{transform:rotate(90deg)}
+.book-meta{font-size:12px;color:var(--sub);margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.book-bar{height:5px}
+.book-lessons{margin:0 0 12px 8px;padding-left:10px;border-left:2px solid var(--line)}
+.book-lessons .lesson-card{margin-bottom:10px}
 
 /* ---------- home ---------- */
 .home-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(20px + var(--safe-b))}
@@ -379,6 +392,14 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 .group-hdr.open .grp-chev{transform:rotate(90deg)}
 .grp-count{margin-left:auto;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 .group-rows{padding-top:2px}
+.book-hdr{
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  padding:16px 4px 10px;font-size:15px;font-weight:800;color:var(--ink);
+}
+.book-hdr .book-ico{width:17px;height:17px}
+.book-hdr .grp-chev{width:15px;height:15px;opacity:.6}
+.book-hdr.open .grp-chev{transform:rotate(90deg)}
+.book-body{margin-left:7px;padding-left:11px;border-left:2px solid var(--line)}
 .row{
   display:flex;align-items:center;gap:12px;background:var(--card);
   border-radius:16px;padding:13px 16px;margin-bottom:9px;box-shadow:var(--shadow);
@@ -681,6 +702,8 @@ const WORDS = [{"th": "นัด", "zh": "约、约会", "book": "新编基础�
 const KEY = "thaiCards.v2";
 const POS = {"น.":"名词","ก.":"动词","ว.":"副词/形","บ.":"介词","สัน.":"连词","อ.":"感叹词","ก.น.":"动/名","ก.ว.":"动/副","สัน.บ.":"连/介"};
 const SPK_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/><path d="M14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+const CHEV_SVG = '<svg class="grp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+const BOOK_SVG = '<svg class="book-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
 const $ = id => document.getElementById(id);
 
 /* ---------------- lessons ---------------- */
@@ -690,6 +713,13 @@ WORDS.forEach((w,i)=>{
   let L = LESSONS.find(l=>l.title===title);
   if(!L){ L = {title, book:w.book||"", idxs:[]}; LESSONS.push(L); }
   L.idxs.push(i);
+});
+const BOOKS = [];
+LESSONS.forEach(L=>{
+  const title = L.book || "其他";
+  let B = BOOKS.find(b=>b.title===title);
+  if(!B){ B = {title, lessons:[]}; BOOKS.push(B); }
+  B.lessons.push(L);
 });
 
 /* ---------------- state ---------------- */
@@ -1005,7 +1035,7 @@ function showView(v){
   else if(session) $("hdrCount").textContent = (session.pos+1)+" / "+session.total;
   if(v==="home"){ $("progressBar").style.width = "0"; renderHome(); }
   if(v==="wrong") renderWrong();
-  if(v==="list"){ listOpen.clear(); renderList(); }
+  if(v==="list"){ listOpen.clear(); listBookOpen.clear(); renderList(); }
 }
 function showDone(allClear){
   showView("done");
@@ -1094,27 +1124,47 @@ function renderHome(){
 }
 
 /* ---------------- lessons view ---------------- */
+let homeBookOpen = new Set();
+function lessonCardHtml(L, now){
+  const total = L.idxs.length;
+  const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
+  const learning = L.idxs.filter(i=>statusOf(WORDS[i].th)==="learning").length;
+  const due = L.idxs.filter(i=>{ const s=wState(WORDS[i].th); return !s || !s.seen || s.due<=now; }).length;
+  const current = S.current.type==="lesson" && S.current.title===L.title;
+  return '<div class="lesson-card'+(current?' current':'')+'" data-lesson="'+L.title+'">'+
+    (due ? '<span class="lesson-due">待学 '+due+'</span>' : '')+
+    '<div class="lesson-title">'+L.title+'</div>'+
+    '<div class="lesson-meta"><span>共 '+total+' 词</span><span>学习中 '+learning+'</span><span>已掌握 '+master+'</span><span class="lesson-pct">'+Math.round(master/total*100)+'%</span></div>'+
+    '<div class="lesson-bar"><i class="bar-master'+(master?' nz':'')+'" style="width:'+(master/total*100)+'%"></i><i class="bar-learning'+(learning?' nz':'')+'" style="width:'+(learning/total*100)+'%"></i></div>'+
+  '</div>';
+}
 function renderLessons(){
   const now = Date.now();
-  const html = LESSONS.map(L=>{
-    const total = L.idxs.length;
-    const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
-    const learning = L.idxs.filter(i=>statusOf(WORDS[i].th)==="learning").length;
-    const due = L.idxs.filter(i=>{ const s=wState(WORDS[i].th); return !s || !s.seen || s.due<=now; }).length;
-    const current = S.current.type==="lesson" && S.current.title===L.title;
-    return '<div class="lesson-card'+(current?' current':'')+'" data-lesson="'+L.title+'">'+
-      (due ? '<span class="lesson-due">待学 '+due+'</span>' : '')+
-      '<div class="lesson-book">'+L.book+'</div>'+
-      '<div class="lesson-title">'+L.title+'</div>'+
-      '<div class="lesson-meta"><span>共 '+total+' 词</span><span>学习中 '+learning+'</span><span>已掌握 '+master+'</span><span class="lesson-pct">'+Math.round(master/total*100)+'%</span></div>'+
-      '<div class="lesson-bar"><i class="bar-master'+(master?' nz':'')+'" style="width:'+(master/total*100)+'%"></i><i class="bar-learning'+(learning?' nz':'')+'" style="width:'+(learning/total*100)+'%"></i></div>'+
-    '</div>';
+  const html = BOOKS.map(B=>{
+    const open = homeBookOpen.has(B.title);
+    const idxs = B.lessons.reduce((a,L)=>a.concat(L.idxs),[]);
+    const total = idxs.length;
+    const master = idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
+    const learning = idxs.filter(i=>statusOf(WORDS[i].th)==="learning").length;
+    return '<div class="book-card'+(open?' open':'')+'" data-book="'+B.title+'">'+
+      '<div class="book-top">'+BOOK_SVG+'<div class="book-title">'+B.title+'</div>'+CHEV_SVG+'</div>'+
+      '<div class="book-meta">'+B.lessons.length+' 课 · 共 '+total+' 词 · 已掌握 '+master+' · '+Math.round(master/total*100)+'%</div>'+
+      '<div class="lesson-bar book-bar"><i class="bar-master'+(master?' nz':'')+'" style="width:'+(master/total*100)+'%"></i><i class="bar-learning'+(learning?' nz':'')+'" style="width:'+(learning/total*100)+'%"></i></div>'+
+    '</div>'+
+    (open ? '<div class="book-lessons">'+B.lessons.map(L=>lessonCardHtml(L,now)).join("")+'</div>' : '');
   }).join("");
   $("lessonList").innerHTML = html +
     '<div class="lesson-add">后续课程会陆续加入<br>把单词表发给助手即可更新</div>'+
     '<div class="lesson-rule">怎么算「已掌握」：连续 2 次认识（首次认识 + 隔天复习再通过）；中途「不认识」会清零重来</div>';
 }
 $("lessonList").addEventListener("click", e=>{
+  const b = e.target.closest(".book-card");
+  if(b){
+    const t = b.dataset.book;
+    if(homeBookOpen.has(t)) homeBookOpen.delete(t); else homeBookOpen.add(t);
+    renderLessons();
+    return;
+  }
   const c = e.target.closest(".lesson-card");
   if(!c) return;
   const title = c.dataset.lesson;
@@ -1167,19 +1217,37 @@ function renderList(){
     '<span><span class="dot dot-master"></span>已掌握 <b>'+master+'</b></span>'+
     '<span><span class="dot dot-learning"></span>学习中 <b>'+learning+'</b></span>'+
     '<span><span class="dot dot-new"></span>新词 <b>'+fresh+'</b></span>';
-  $("listRows").innerHTML = LESSONS.map(L=>{
-    const open = listOpen.has(L.title);
-    const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
-    return '<div class="group-hdr'+(open?' open':'')+'" data-lesson="'+L.title+'">'+
-      '<svg class="grp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'+
-      '<span>'+L.title+'</span><small>'+L.book+'</small>'+
-      '<span class="grp-count">已掌握 '+master+'/'+L.idxs.length+'</span>'+
+  $("listRows").innerHTML = BOOKS.map(B=>{
+    const bOpen = listBookOpen.has(B.title);
+    const idxs = B.lessons.reduce((a,L)=>a.concat(L.idxs),[]);
+    const bMaster = idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
+    return '<div class="book-hdr'+(bOpen?' open':'')+'" data-book="'+B.title+'">'+
+      BOOK_SVG+'<span>'+B.title+'</span>'+
+      '<span class="grp-count">已掌握 '+bMaster+'/'+idxs.length+'</span>'+
+      CHEV_SVG+
     '</div>'+
-    (open ? '<div class="group-rows">'+L.idxs.map(i=>rowHtml(WORDS[i], false)).join("")+'</div>' : '');
+    (bOpen ? '<div class="book-body">'+B.lessons.map(L=>{
+      const open = listOpen.has(L.title);
+      const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
+      return '<div class="group-hdr'+(open?' open':'')+'" data-lesson="'+L.title+'">'+
+        CHEV_SVG+
+        '<span>'+L.title+'</span>'+
+        '<span class="grp-count">已掌握 '+master+'/'+L.idxs.length+'</span>'+
+      '</div>'+
+      (open ? '<div class="group-rows">'+L.idxs.map(i=>rowHtml(WORDS[i], false)).join("")+'</div>' : '');
+    }).join("")+'</div>' : '');
   }).join("");
 }
 let listOpen = new Set();
+let listBookOpen = new Set();
 $("listRows").addEventListener("click", e=>{
+  const b = e.target.closest(".book-hdr");
+  if(b){
+    const t = b.dataset.book;
+    if(listBookOpen.has(t)) listBookOpen.delete(t); else listBookOpen.add(t);
+    renderList();
+    return;
+  }
   const h = e.target.closest(".group-hdr");
   if(!h) return;
   const t = h.dataset.lesson;
