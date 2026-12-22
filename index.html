@@ -9,6 +9,8 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <title>泰语词卡</title>
 <style>
 /* 视觉风格 02-soft-gradient：暖白柔渐变·健康仪表盘（浅） + 暖炭暗夜同款渐变（深） */
@@ -223,13 +225,19 @@ body[data-view="list"] #view-list{display:flex}
 }
 .swipe-side{
   position:absolute;top:50%;transform:translateY(-50%);z-index:1;
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-  color:var(--muted);opacity:.45;pointer-events:none;
+  display:flex;flex-direction:row;align-items:center;gap:5px;
+  opacity:.6;pointer-events:none;
 }
-.swipe-side i{font-style:normal;font-size:10.5px;line-height:1}
-.swipe-side b{writing-mode:vertical-rl;font-weight:400;font-size:10.5px;letter-spacing:3px;line-height:1}
-.swipe-left{left:10px}
-.swipe-right{right:10px}
+.swipe-side b{writing-mode:vertical-rl;font-weight:500;font-size:10.5px;letter-spacing:3px;line-height:1}
+.swipe-ok b{color:var(--ok-text)}
+.swipe-no b{color:var(--no-text)}
+.swipe-arc{width:14px;height:120px;flex:none}
+.swipe-ok .s1{stop-color:var(--lime)}
+.swipe-ok .s2{stop-color:var(--ok)}
+.swipe-no .s1{stop-color:var(--amber-fill)}
+.swipe-no .s2{stop-color:var(--no)}
+.swipe-left{left:8px}
+.swipe-right{right:8px;flex-direction:row-reverse}
 .face-bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);padding:0 74px}
 .state-chip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;flex:none}
 .st-new{background:var(--chip-bg);color:var(--chip-ink)}
@@ -986,8 +994,14 @@ function dotNum(n){
       if(g[r][col]==="1") c += '<circle cx="'+(x0+col*4+2)+'" cy="'+(r*4+2)+'" r="1.5"/>';
     x0 += 18;
   }
-  const w = x0-8;
+  const w = x0-6;
   return '<svg class="resume-dots" width="'+w+'" height="22" viewBox="0 0 '+w+' 22" fill="currentColor" aria-hidden="true">'+c+'</svg>';
+}
+/* 卡侧渐变弧标：认识=荧光绿→薄荷绿，不认识=杏橙→珊瑚红；方向换向时颜色跟语义走 */
+function arcSvg(side, ok){
+  const d = side==="left" ? "M4 4 Q12 60 4 116" : "M10 4 Q2 60 10 116";
+  const gid = ok ? "gArcOk" : "gArcNo";
+  return '<svg class="swipe-arc" viewBox="0 0 14 120" aria-hidden="true"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs><path d="'+d+'" fill="none" stroke="url(#'+gid+')" stroke-width="3" stroke-linecap="round"/></svg>';
 }
 const RULER_SVG = '<svg class="resume-ruler" viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor">'+
   '<rect x="0" y="9" width="2" height="9" rx="1"/><rect x="12" y="6" width="2" height="12" rx="1"/><rect x="24" y="10" width="2" height="8" rx="1"/><rect x="36" y="4" width="2" height="14" rx="1"/><rect x="48" y="8" width="2" height="10" rx="1"/><rect x="60" y="11" width="2" height="7" rx="1"/><rect x="72" y="2" width="3" height="16" rx="1.5" fill="#FFFFFF"/><rect x="86" y="7" width="2" height="11" rx="1"/><rect x="98" y="10" width="2" height="8" rx="1"/><rect x="110" y="6" width="2" height="12" rx="1"/><rect x="122" y="11" width="2" height="7" rx="1"/><rect x="134" y="8" width="2" height="10" rx="1"/><rect x="146" y="5" width="2" height="13" rx="1"/><rect x="158" y="10" width="2" height="8" rx="1"/><rect x="170" y="7" width="2" height="11" rx="1"/><rect x="182" y="11" width="2" height="7" rx="1"/><rect x="194" y="9" width="2" height="9" rx="1"/><rect x="206" y="6" width="2" height="12" rx="1"/><rect x="218" y="11" width="2" height="7" rx="1"/><rect x="230" y="8" width="2" height="10" rx="1"/><rect x="242" y="10" width="2" height="8" rx="1"/><rect x="254" y="6" width="2" height="12" rx="1"/><rect x="266" y="11" width="2" height="7" rx="1"/><rect x="278" y="8" width="2" height="10" rx="1"/><rect x="290" y="10" width="2" height="8" rx="1"/><rect x="302" y="7" width="2" height="11" rx="1"/><rect x="314" y="11" width="2" height="7" rx="1"/></g></svg>';
@@ -1024,8 +1038,8 @@ function renderCard(){
     '<div class="face-top">'+posChip(w)+'<span class="fc-idx">'+String(session.pos+1).padStart(2,"0")+' / '+session.total+'</span></div>'+
     '<div class="word-zone">'+hero+'<div class="meaning">'+meaning+'</div></div>'+
     '<div class="face-bottom"><span class="state-chip st-'+st+'">'+stTxt+'</span><span id="revealHint">'+(zhMode?'点卡片显示泰语':'点卡片显示中文')+'</span></div>'+
-    '<span class="swipe-side swipe-left"><i>←</i><b>'+(okSign()<0?'认识':'不认识')+'</b></span>'+
-    '<span class="swipe-side swipe-right"><i>→</i><b>'+(okSign()<0?'不认识':'认识')+'</b></span>'+
+    '<span class="swipe-side swipe-left '+(okSign()<0?'swipe-ok':'swipe-no')+'">'+arcSvg("left",okSign()<0)+'<b>'+(okSign()<0?'认识':'不认识')+'</b></span>'+
+    '<span class="swipe-side swipe-right '+(okSign()<0?'swipe-no':'swipe-ok')+'">'+arcSvg("right",okSign()>0)+'<b>'+(okSign()<0?'不认识':'认识')+'</b></span>'+
     spkBtn("spk-corner spk-left")+spkBtn("spk-corner spk-right");
   const box = $("exampleBox");
   box.classList.remove("revealed");
