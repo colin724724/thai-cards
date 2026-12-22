@@ -242,6 +242,8 @@ header{
 }
 .icon-btn:active{background:var(--elev)}
 .icon-btn svg{width:17px;height:17px}
+.icon-btn.spinning svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #progress{height:3px;margin:0 20px;background:var(--line);border-radius:99px;overflow:hidden;flex:none}
 #progressBar{height:100%;width:0;background:var(--prog-grad);transition:width .34s cubic-bezier(.22,1,.36,1);border-radius:99px}
 body:not([data-view="study"]) #progress{visibility:hidden}
@@ -824,6 +826,9 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     <button class="icon-btn" id="btnAuth" aria-label="登录 / 云存档账户">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
     </button>
+    <button class="icon-btn" id="btnUpdate" aria-label="检查更新，获取最新版本" title="检查更新">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </button>
     <button class="icon-btn" id="btnSettings" aria-label="设置">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
@@ -1322,7 +1327,7 @@ function fetchBundleProgress(m, onp){
     if(!res.ok) throw new Error("http " + res.status);
     const total = m.bytes || 0, MAX = 8 * 1024 * 1024;
     if(!res.body || !res.body.getReader){
-      onp && onp(-1);
+      onp && onp(-1, 0, total);
       const copy = res.clone();
       const d = await res.json();
       if(!isValidBundle(d)) throw new Error("bad bundle shape");
@@ -1336,7 +1341,7 @@ function fetchBundleProgress(m, onp){
       if(r.done) break;
       chunks.push(r.value); got += r.value.length;
       if(got > MAX){ ctrl.abort(); throw new Error("bundle too large"); }
-      onp && onp(total ? Math.min(99, Math.round(got / total * 100)) : -1);
+      onp && onp(total ? Math.min(99, Math.round(got / total * 100)) : -1, got, total);
     }
     const buf = new Uint8Array(got); let off = 0;
     for(const c of chunks){ buf.set(c, off); off += c.length; }
@@ -1401,6 +1406,7 @@ function prefetchAllAudio(){
     let cache;
     try{ cache = await caches.open("thai-cards-audio"); }catch(e){ return; }
     for(const t of Object.keys(AUDIO_MANIFEST)){
+      if(!S.settings.autoAudio) break; /* 用户中途关闭开关则立即停止后续预取 */
       const m = AUDIO_MANIFEST[t];
       if(!m || audioLoaded[t]) continue;
       try{
@@ -1413,6 +1419,7 @@ function prefetchAllAudio(){
           const buf = new Uint8Array(await res.arrayBuffer());
           if(m.bytes && buf.length !== m.bytes) continue;
           await cache.put(m.url, new Response(buf, {headers: {"Content-Type": "application/json"}}));
+          if(document.body.classList.contains("sheet-open")) renderOffline();
         }finally{ clearTimeout(tm); }
       }catch(e){}
     }
@@ -1446,7 +1453,12 @@ async function renderOffline(){
     ? ("全部 "+total+" 课已离线 · 共 "+fmtSize(cachedBytes))
     : ("已离线 "+cachedCount+"/"+total+" 课 · "+fmtSize(cachedBytes));
   const all = $("btnOfflineAll");
-  if(all){ const done = cachedCount===total && total>0; all.disabled = done; all.textContent = done ? "已全部离线" : "全部下载"; }
+  if(all){
+    const done = cachedCount===total && total>0;
+    const anyBusy = Object.keys(offlineBusy).some(k => offlineBusy[k]);
+    all.disabled = done || anyBusy;
+    all.textContent = done ? "已全部离线" : (anyBusy ? "下载中…" : "全部下载");
+  }
 }
 function updateOfflineRow(i){
   const item = document.querySelector('.ol-item[data-idx="'+i+'"]'); if(!item) return;
@@ -1486,6 +1498,35 @@ $("btnOfflineAll").addEventListener("click", async ()=>{
     await downloadLesson(i);
   }
 });
+
+/* ---------------- 手动检查更新（顶栏按钮，兜底自动更新的固有延迟） ---------------- */
+async function manualUpdate(){
+  const btn = $("btnUpdate");
+  if(!navigator.onLine){ toast("当前离线，联网后再检查更新"); return; }
+  if(!("serviceWorker" in navigator)){ toast("此浏览器不支持手动更新"); return; }
+  let reg; try{ reg = await navigator.serviceWorker.getRegistration(); }catch(e){}
+  if(!reg){ toast("页面尚未就绪，请稍后再试"); return; }
+  if(btn) btn.classList.add("spinning");
+  toast("正在检查更新…");
+  let found = false;
+  const onFound = ()=>{
+    found = true;
+    toast("发现新版本，正在更新…");
+    const nw = reg.installing;
+    if(nw) nw.addEventListener("statechange", ()=>{
+      if(nw.state === "activated") location.reload(); /* 与 head controllerchange 双保险，未受控首载也能刷新 */
+      else if(nw.state === "redundant"){ toast("更新失败，请重试"); if(btn) btn.classList.remove("spinning"); }
+    });
+  };
+  reg.addEventListener("updatefound", onFound);
+  try{ await reg.update(); }catch(e){}
+  setTimeout(()=>{
+    reg.removeEventListener("updatefound", onFound);
+    if(btn) btn.classList.remove("spinning");
+    if(!found && !reg.installing && !reg.waiting) toast("已是最新版本");
+  }, 1200);
+}
+$("btnUpdate").addEventListener("click", manualUpdate);
 
 /* ---------------- session ---------------- */
 let session = null, animating = false, revealed = false;
