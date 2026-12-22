@@ -1981,7 +1981,7 @@ function lessonCardHtml(L, now){
   return '<div class="lesson-card'+(current?' current':'')+'" data-lesson="'+escHtml(L.title)+'">'+
     (due ? '<span class="lesson-due">待学 '+due+'</span>' : '')+
     '<div class="lesson-title">'+escHtml(L.title)+'</div>'+
-    '<div class="lesson-meta"><span>共 '+total+' 词</span><span>学习中 '+learning+'</span><span>已掌握 '+master+'</span><span class="lesson-pct">'+Math.round(master/total*100)+'%</span></div>'+
+    '<div class="lesson-meta"><span>共 '+total+' 词</span><span>学习中 '+learning+'</span><span>已掌握 '+master+'</span><span class="lesson-pct" title="学习进度 =（已掌握+学习中）÷ 总词数">'+Math.round((master+learning)/total*100)+'%</span></div>'+
     '<div class="lesson-bar"><i class="bar-master'+(master?' nz':'')+'" style="width:'+(master/total*100)+'%"></i><i class="bar-learning'+(learning?' nz':'')+'" style="width:'+(learning/total*100)+'%"></i></div>'+
   '</div>';
 }
@@ -1995,14 +1995,14 @@ function renderLessons(){
     const learning = idxs.filter(i=>statusOf(WORDS[i].th)==="learning").length;
     return '<div class="book-card'+(open?' open':'')+'" data-book="'+escHtml(B.title)+'" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'">'+
       '<div class="book-top">'+BOOK_SVG+'<div class="book-title">'+escHtml(B.title)+'</div>'+CHEV_SVG+'</div>'+
-      '<div class="book-meta">'+B.lessons.length+' 课 · 共 '+total+' 词 · 已掌握 '+master+' · '+Math.round(master/total*100)+'%</div>'+
+      '<div class="book-meta">'+B.lessons.length+' 课 · 共 '+total+' 词 · 已掌握 '+master+' · 进度 '+Math.round((master+learning)/total*100)+'%</div>'+
       '<div class="lesson-bar book-bar"><i class="bar-master'+(master?' nz':'')+'" style="width:'+(master/total*100)+'%"></i><i class="bar-learning'+(learning?' nz':'')+'" style="width:'+(learning/total*100)+'%"></i></div>'+
     '</div>'+
     (open ? '<div class="book-lessons">'+B.lessons.map(L=>lessonCardHtml(L,now)).join("")+'</div>' : '');
   }).join("");
   $("lessonList").innerHTML = html +
     '<div class="lesson-add">后续课程会陆续加入<br>把单词表发给助手即可更新</div>'+
-    '<div class="lesson-rule">怎么算「已掌握」：连续 2 次认识（首次认识 + 隔天复习再通过）；中途「不认识」会清零重来</div>';
+    '<div class="lesson-rule">怎么算「已掌握」：连续 2 次认识（首次认识 + 隔天复习再通过）；中途「不认识」会清零重来。<br>右侧百分比 = 学习进度（已掌握 + 学习中）÷ 总词数，与进度条一致</div>';
 }
 $("lessonList").addEventListener("click", e=>{
   const b = e.target.closest(".book-card");
