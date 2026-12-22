@@ -1170,6 +1170,7 @@ function loadState(){
     current: s.current || {type:"lesson", title:LESSONS[0].title},
     last: s.last || null,
     updated: s.updated || 0,
+    homeOpen: Array.isArray(s.homeOpen) ? s.homeOpen : null,
     settings: mergeSettings({slow:false, auto:false, shuffle:false, rom:true, autoAudio:true, mode:"th-zh", theme:"auto", swipe:"know-left"}, s.settings)
   };
 }
@@ -1898,7 +1899,16 @@ function renderHome(){
 }
 
 /* ---------------- lessons view ---------------- */
-let homeBookOpen = new Set();
+/* 首页书本默认展开当前课所在书本，让每课进度百分比首屏可见（此前默认折叠，百分比被藏起）；
+   用户手动展开/折叠的选择持久化到 S.homeOpen，下次启动沿用。 */
+function defaultOpenBooks(){
+  if(S.current && S.current.type==="lesson"){
+    const B = BOOKS.find(b=>b.lessons.some(L=>L.title===S.current.title));
+    if(B) return [B.title];
+  }
+  return BOOKS.map(b=>b.title);
+}
+let homeBookOpen = new Set(Array.isArray(S.homeOpen) ? S.homeOpen : defaultOpenBooks());
 function lessonCardHtml(L, now){
   const total = L.idxs.length;
   const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
@@ -1936,6 +1946,7 @@ $("lessonList").addEventListener("click", e=>{
   if(b){
     const t = b.dataset.book;
     if(homeBookOpen.has(t)) homeBookOpen.delete(t); else homeBookOpen.add(t);
+    S.homeOpen = [...homeBookOpen]; save();
     renderLessons();
     return;
   }
