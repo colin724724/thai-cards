@@ -237,6 +237,8 @@ header{
 /* 首页顶栏 5 个图标按钮空间紧张：隐藏首页词数（书本卡已含「N 课·共 X 词」），把空间让给完整应用名；按钮仍靠右 */
 body[data-view="home"] .hdr-count{display:none}
 body[data-view="home"] #btnQuickExport{margin-left:auto}
+/* 学习/完成页顶栏显示课名（较长）：隐藏快捷导出（首页图标+完成页按钮已覆盖），避免课名被截断 */
+body[data-view="study"] #btnQuickExport,body[data-view="done"] #btnQuickExport{display:none}
 @media (max-width:375px){header{padding-left:16px;padding-right:16px}}
 .icon-btn{
   width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
