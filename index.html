@@ -181,6 +181,10 @@ body[data-view="list"] #view-list{display:flex}
 }
 .stamp-ok{left:20px;color:var(--ok-text);border-color:var(--ok);background:var(--ok-soft);transform:rotate(-10deg)}
 .stamp-no{right:20px;color:var(--no-text);border-color:var(--no);background:var(--no-soft);transform:rotate(10deg)}
+body[data-swipe="know-left"] .stamp-ok{left:auto;right:20px;transform:rotate(10deg)}
+body[data-swipe="know-left"] .stamp-no{right:auto;left:20px;transform:rotate(-10deg)}
+body[data-swipe="know-left"] .card.exit-ok{transform:translateX(-120%) rotate(-14deg)!important}
+body[data-swipe="know-left"] .card.exit-no{transform:translateX(120%) rotate(14deg)!important}
 
 /* 发音四态：idle / loading / playing / error */
 [data-audio-state="loading"] svg{visibility:hidden}
@@ -635,6 +639,13 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     </div>
   </div>
   <div class="set-row">
+    <div><div class="set-label">滑动方向</div><div class="set-desc" id="swipeDesc">左滑认识，右滑不认识</div></div>
+    <div class="seg" id="segSwipe">
+      <button data-swipe="know-left">左=认识</button>
+      <button data-swipe="know-right">右=认识</button>
+    </div>
+  </div>
+  <div class="set-row">
     <div><div class="set-label">外观</div><div class="set-desc">默认跟随手机系统</div></div>
     <div class="seg" id="segTheme">
       <button data-theme="auto">自动</button>
@@ -747,7 +758,7 @@ function loadState(){
     current: s.current || {type:"lesson", title:LESSONS[0].title},
     last: s.last || null,
     updated: s.updated || 0,
-    settings: Object.assign({slow:false, auto:false, shuffle:false, rom:true, mode:"th-zh", theme:"auto"}, s.settings||{})
+    settings: Object.assign({slow:false, auto:false, shuffle:false, rom:true, mode:"th-zh", theme:"auto", swipe:"know-left"}, s.settings||{})
   };
 }
 let S = loadState();
@@ -899,8 +910,8 @@ function renderCard(){
     '<div class="face-top">'+posChip(w)+'</div>'+
     '<div class="word-zone">'+hero+'<div class="meaning">'+meaning+'</div></div>'+
     '<div class="face-bottom"><span class="state-chip st-'+st+'">'+stTxt+'</span><span id="revealHint">'+(zhMode?'点卡片显示泰语':'点卡片显示中文')+'</span></div>'+
-    '<span class="swipe-side swipe-left"><i>←</i><b>不认识</b></span>'+
-    '<span class="swipe-side swipe-right"><i>→</i><b>认识</b></span>'+
+    '<span class="swipe-side swipe-left"><i>←</i><b>'+(okSign()<0?'认识':'不认识')+'</b></span>'+
+    '<span class="swipe-side swipe-right"><i>→</i><b>'+(okSign()<0?'不认识':'认识')+'</b></span>'+
     spkBtn("spk-corner spk-left")+spkBtn("spk-corner spk-right");
   const box = $("exampleBox");
   box.classList.remove("revealed");
@@ -984,6 +995,7 @@ function rate(ok){
 /* ---------------- drag / tap ---------------- */
 const card = $("card");
 let drag = null;
+function okSign(){ return S.settings.swipe === "know-right" ? 1 : -1; }
 card.addEventListener("pointerdown", e=>{
   if(animating) return;
   drag = {x:e.clientX, y:e.clientY, t:Date.now(), dx:0, dy:0, moved:false, target:e.target};
@@ -999,8 +1011,9 @@ card.addEventListener("pointermove", e=>{
     const rot = Math.max(-12, Math.min(12, drag.dx*0.045));
     card.style.transform = "translate3d("+drag.dx+"px,"+(drag.dy*0.14)+"px,0) rotate("+rot+"deg)";
     const p = Math.max(0, Math.min(1, (Math.abs(drag.dx)-20)/70));
-    $("stampOk").style.opacity = drag.dx>0 ? p : 0;
-    $("stampNo").style.opacity = drag.dx<0 ? p : 0;
+    const okDir = drag.dx*okSign() > 0;
+    $("stampOk").style.opacity = okDir ? p : 0;
+    $("stampNo").style.opacity = okDir ? 0 : p;
   }
 });
 function endDrag(){
@@ -1016,7 +1029,7 @@ function endDrag(){
   const v = Math.abs(d.dx)/Math.max(1, Date.now()-d.t);
   if(Math.abs(d.dx) >= 88 || (v >= 0.55 && Math.abs(d.dx) >= 32)){
     card.style.transform = "";
-    rate(d.dx > 0);
+    rate(d.dx*okSign() > 0);
   } else {
     card.style.transform = "";
   }
@@ -1316,7 +1329,10 @@ function syncSheet(){
   $("swRom").classList.toggle("on", S.settings.rom);
   document.querySelectorAll("#segMode button").forEach(b=>b.classList.toggle("on", b.dataset.mode===S.settings.mode));
   document.querySelectorAll("#segTheme button").forEach(b=>b.classList.toggle("on", b.dataset.theme===S.settings.theme));
+  document.querySelectorAll("#segSwipe button").forEach(b=>b.classList.toggle("on", b.dataset.swipe===S.settings.swipe));
+  $("swipeDesc").textContent = S.settings.swipe==="know-right" ? "右滑认识，左滑不认识" : "左滑认识，右滑不认识";
 }
+function applySwipe(){ document.body.dataset.swipe = S.settings.swipe; }
 function applyTheme(){
   const t = S.settings.theme;
   if(t === "auto") delete document.documentElement.dataset.theme;
@@ -1347,6 +1363,12 @@ $("segMode").addEventListener("click", e=>{
   S.settings.mode = b.dataset.mode; save(); syncSheet();
   if(session && session.pos < session.queue.length && document.body.dataset.view==="study") renderCard();
 });
+$("segSwipe").addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if(!b) return;
+  S.settings.swipe = b.dataset.swipe; save(); applySwipe(); syncSheet();
+  if(session && session.pos < session.queue.length && document.body.dataset.view==="study") renderCard();
+});
 $("btnReset").addEventListener("click", ()=>{
   if(!confirm("确定清空全部学习进度？此操作不可恢复。")) return;
   S.words = {}; S.last = null; save(); openSheet(false);
@@ -1372,7 +1394,7 @@ function importProgressData(data){
   if(data.current && data.current.type) S.current = data.current;
   if(data.settings) Object.assign(S.settings, data.settings);
   S.last = data.last || null;
-  save(); applyTheme(); updateBadge(); refreshAfterData();
+  save(); applyTheme(); applySwipe(); updateBadge(); refreshAfterData();
   return true;
 }
 $("btnExport").addEventListener("click", exportProgress);
@@ -1486,7 +1508,7 @@ async function ghPull(){
       if(data.settings) Object.assign(S.settings, data.settings);
       S.last = data.last || null;
       S.updated = data.updated;
-      save(true); applyTheme(); updateBadge(); refreshAfterData();
+      save(true); applyTheme(); applySwipe(); updateBadge(); refreshAfterData();
       toast("已恢复云存档");
     }
     GH.updated = Math.max(GH.updated||0, S.updated||0); ghSave(); setGhStatus();
@@ -1601,13 +1623,14 @@ document.addEventListener("keydown", e=>{
   }
   if(document.body.dataset.view !== "study") return;
   if(e.code === "Space"){ e.preventDefault(); toggleReveal(); }
-  else if(e.key === "ArrowLeft") rate(false);
-  else if(e.key === "ArrowRight") rate(true);
+  else if(e.key === "ArrowLeft") rate(okSign() < 0);
+  else if(e.key === "ArrowRight") rate(okSign() > 0);
   else if(e.key.toLowerCase() === "p") play(currentWord());
 });
 window.addEventListener("resize", fitThai);
 
 applyTheme();
+applySwipe();
 updateBadge();
 showView("home");
 syncGhUI();
