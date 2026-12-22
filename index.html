@@ -318,9 +318,13 @@ body[data-view="list"] #view-list{display:flex}
 }
 .resume-title{font-size:15px;font-weight:700;color:var(--brand-text)}
 .resume-sub{font-size:12px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
-.resume-btns{display:flex;gap:8px}
-.resume-btns .btn-primary{flex:1;height:44px}
-.resume-btns .btn-ghost{flex:none;height:44px}
+.resume-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.resume-fresh{
+  flex:none;font-size:11px;color:var(--sub);opacity:.8;padding:2px 0;
+  text-decoration:underline dotted;text-underline-offset:3px;
+}
+.resume-fresh:active{opacity:1}
+.resume-go{width:100%;height:44px}
 
 /* ---------- sponsor ---------- */
 .sponsor-block{margin-top:16px;padding:16px 14px 14px;background:var(--elev);border-radius:16px;text-align:center;cursor:pointer}
@@ -1073,17 +1077,17 @@ function renderHome(){
   const l = resumable();
   if(l){
     r.innerHTML = '<div class="resume-card">'+
-      '<div><div class="resume-title">继续上次 · '+escHtml(l.title)+'</div>'+
+      '<div class="resume-head"><div><div class="resume-title">继续上次 · '+escHtml(l.title)+'</div>'+
       '<div class="resume-sub">上次到第 '+(l.pos+1)+' / '+l.total+' 张</div></div>'+
-      '<div class="resume-btns"><button class="btn btn-primary" id="btnResume">继续学习</button>'+
-      '<button class="btn btn-ghost" id="btnFresh">从头开始</button></div></div>';
+      '<button class="resume-fresh" id="btnFresh">从头开始</button></div>'+
+      '<button class="btn btn-primary resume-go" id="btnResume">继续学习</button></div>';
     $("btnResume").addEventListener("click", resumeSession);
     $("btnFresh").addEventListener("click", ()=>{ S.current={type:"lesson",title:l.title}; S.last=null; save(); startSession(); });
   } else {
     const title = (S.current.type==="lesson" && S.current.title) || LESSONS[0].title;
     r.innerHTML = '<div class="resume-card">'+
       '<div><div class="resume-title">开始学习</div><div class="resume-sub">'+escHtml(title)+' · 到期复习 + 新词</div></div>'+
-      '<div class="resume-btns"><button class="btn btn-primary" id="btnResume">开始</button></div></div>';
+      '<button class="btn btn-primary resume-go" id="btnResume">开始</button></div>';
     $("btnResume").addEventListener("click", ()=>{ S.current={type:"lesson",title}; save(); startSession(); });
   }
   renderLessons();
