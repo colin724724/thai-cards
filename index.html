@@ -997,9 +997,9 @@ function currentWord(){ return session ? WORDS[session.queue[session.pos]] : nul
 
 function posChip(w){
   if(!w.pos) return '<span></span>';
-  return '<span class="pos-chip">'+w.pos+(POS[w.pos]?' · '+POS[w.pos]:'')+'</span>';
+  return '<span class="pos-chip">'+escHtml(w.pos)+(POS[w.pos]?' · '+escHtml(POS[w.pos]):'')+'</span>';
 }
-function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 /* 点阵数字（3×5 点阵字体）与续学卡底部刻度尺：02 风格签名装饰 */
 const DOT_FONT = {"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"2":["111","001","111","100","111"],"3":["111","001","111","001","111"],"4":["101","101","111","001","001"],"5":["111","100","111","001","111"],"6":["111","100","111","101","111"],"7":["111","001","010","010","010"],"8":["111","101","111","101","111"],"9":["111","101","111","001","111"]};
 function dotNum(n){
@@ -1050,13 +1050,13 @@ function renderCard(){
   const romLine = (w.rom && S.settings.rom) ? '<div class="rom">'+escHtml(w.rom)+'</div>' : '';
   let meaning, hero;
   if(!zhMode){
-    hero = '<div class="hero-thai" lang="th" data-th="'+w.th+'">'+w.th+'</div>';
-    meaning = romLine+'<div class="zh-meaning">'+w.zh+'</div>';
+    hero = '<div class="hero-thai" lang="th" data-th="'+escHtml(w.th)+'">'+escHtml(w.th)+'</div>';
+    meaning = romLine+'<div class="zh-meaning">'+escHtml(w.zh)+'</div>';
   } else {
-    hero = romLine+'<div class="hero-zh">'+w.zh+'</div>';
-    meaning = '<div class="reveal-thai" lang="th">'+w.th+'</div>';
+    hero = romLine+'<div class="hero-zh">'+escHtml(w.zh)+'</div>';
+    meaning = '<div class="reveal-thai" lang="th">'+escHtml(w.th)+'</div>';
   }
-  const spkBtn = cls => '<button class="spk '+cls+'" data-th="'+w.th+'" aria-label="播放读音">'+SPK_SVG+'</button>';
+  const spkBtn = cls => '<button class="spk '+cls+'" data-th="'+escHtml(w.th)+'" aria-label="播放读音">'+SPK_SVG+'</button>';
   $("face").innerHTML =
     '<div class="face-top">'+posChip(w)+'<span class="fc-idx">'+String(session.pos+1).padStart(2,"0")+' / '+session.total+'</span></div>'+
     '<div class="word-zone">'+hero+'<div class="meaning">'+meaning+'</div></div>'+
@@ -1400,12 +1400,12 @@ function renderWrong(){
 function rowHtml(w, withLesson){
   const st = statusOf(w.th);
   const dotCls = st==="master"?"dot-master":st==="learning"?"dot-learning":"dot-new";
-  return '<div class="row" data-th="'+w.th+'">'+
+  return '<div class="row" data-th="'+escHtml(w.th)+'">'+
     '<span class="row-dot '+dotCls+'"></span>'+
-    '<div class="row-main"><div class="row-th" lang="th">'+w.th+(w.pos?'<small>'+w.pos+'</small>':'')+'</div>'+
-    '<div class="row-zh">'+(S.settings.rom && w.rom ? '<span class="w-rom">'+escHtml(w.rom)+'</span>' : '')+w.zh+'</div></div>'+
-    (withLesson && w.lesson ? '<span class="row-lesson">'+w.lesson+'</span>' : '')+
-    '<button class="row-spk" data-th="'+w.th+'" aria-label="播放读音">'+SPK_SVG+'</button>'+
+    '<div class="row-main"><div class="row-th" lang="th">'+escHtml(w.th)+(w.pos?'<small>'+escHtml(w.pos)+'</small>':'')+'</div>'+
+    '<div class="row-zh">'+(S.settings.rom && w.rom ? '<span class="w-rom">'+escHtml(w.rom)+'</span>' : '')+escHtml(w.zh)+'</div></div>'+
+    (withLesson && w.lesson ? '<span class="row-lesson">'+escHtml(w.lesson)+'</span>' : '')+
+    '<button class="row-spk" data-th="'+escHtml(w.th)+'" aria-label="播放读音">'+SPK_SVG+'</button>'+
   '</div>';
 }
 function renderList(){
@@ -1786,10 +1786,16 @@ async function ghPush(){
 function schedulePush(){
   if(!GH) return;
   clearTimeout(ghTimer);
-  ghTimer = setTimeout(()=>{ if(navigator.onLine) ghPush(); else setGhStatus(); }, 2500);
+  const tick = ()=>{
+    if(!navigator.onLine){ setGhStatus(); return; }
+    if(ghBusy){ ghTimer = setTimeout(tick, 600); return; } // 同步进行中则稍后重试，避免丢推送
+    ghPush();
+  };
+  ghTimer = setTimeout(tick, 2500);
 }
 async function ghPull(){
-  if(!GH || !navigator.onLine) return;
+  if(!GH || ghBusy || !navigator.onLine) return; // 与 ghPush 互斥，避免并发覆盖
+  ghBusy = true;
   try{
     const data = await cloudRead(GH.provider, GH.token, GH.gistId);
     if(data && data.words && (data.updated||0) > (S.updated||0)){
@@ -1803,6 +1809,8 @@ async function ghPull(){
     }
     GH.updated = Math.max(GH.updated||0, S.updated||0); ghSave(); setGhStatus();
   }catch(e){ ghError(e); }
+  ghBusy = false;
+  syncAuthDot();
 }
 async function ghLogin(token, provider){
   token = (token||"").trim();
@@ -1876,7 +1884,7 @@ window.addEventListener("beforeunload", ()=>{
       }
       headers["Content-Type"] = "application/json";
       fetch(P.api+"/gists/"+GH.gistId, {method:"PATCH", keepalive:true, headers, body:JSON.stringify(body)});
-    }catch(e){}
+    }catch(e){ console.warn("keepalive push failed", e); }
   }
 });
 
