@@ -22,6 +22,7 @@
   --no-border:rgba(192,57,43,.28); --card-line:rgba(28,36,34,.05);
   --audio:#0B5E58; --audio-bg:#D7F0ED; --audio-ring:rgba(15,118,110,.22);
   --rom:#8C9BB0;
+  --tree-line:rgba(15,118,110,.26);
   --shadow:0 14px 32px -12px rgba(28,36,34,.11),0 2px 6px rgba(28,36,34,.05);
   --shadow-drag:0 22px 44px -10px rgba(28,36,34,.18),0 4px 10px rgba(28,36,34,.08);
   --frame:#E8E4DA;
@@ -41,6 +42,7 @@
     --no-border:rgba(234,124,112,.38); --card-line:#2A363D;
     --audio:#88DDD5; --audio-bg:#153836; --audio-ring:rgba(70,184,174,.28);
     --rom:#93A5BD;
+    --tree-line:rgba(70,184,174,.36);
     --shadow:0 16px 36px -12px rgba(0,0,0,.50),0 1px 0 rgba(255,255,255,.04) inset;
     --shadow-drag:0 24px 48px -10px rgba(0,0,0,.65);
     --frame:#0A0E11;
@@ -56,6 +58,7 @@
   --no-border:rgba(234,124,112,.38); --card-line:#2A363D;
   --audio:#88DDD5; --audio-bg:#153836; --audio-ring:rgba(70,184,174,.28);
   --rom:#93A5BD;
+  --tree-line:rgba(70,184,174,.36);
   --shadow:0 16px 36px -12px rgba(0,0,0,.50),0 1px 0 rgba(255,255,255,.04) inset;
   --shadow-drag:0 24px 48px -10px rgba(0,0,0,.65);
   --frame:#0A0E11;
@@ -300,19 +303,30 @@ body[data-view="list"] #view-list{display:flex}
   color:var(--sub);font-size:13px;line-height:1.7;
 }
 .book-card{
-  background:var(--elev);border-radius:18px;padding:14px 16px;margin-bottom:12px;
+  background:var(--elev);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px;
   cursor:pointer;transition:transform .1s;
 }
 .book-card:active{transform:scale(.985)}
-.book-top{display:flex;align-items:center;gap:8px}
-.book-ico{width:18px;height:18px;flex:none;color:var(--brand)}
-.book-title{font-size:16px;font-weight:800;flex:1;min-width:0}
-.book-top .grp-chev{width:16px;height:16px;opacity:.6}
+.book-card.open{margin-bottom:8px}
+.book-top{display:flex;align-items:center;gap:10px}
+.book-ico{
+  width:30px;height:30px;padding:6px;flex:none;
+  background:var(--brand-soft);border-radius:9px;color:var(--brand-text);
+}
+.book-title{font-size:16.5px;font-weight:800;flex:1;min-width:0}
+.book-card .grp-chev,.book-hdr .grp-chev{
+  width:28px;height:28px;padding:6px;flex:none;
+  background:var(--card);border-radius:50%;color:var(--brand-text);opacity:1;
+}
 .book-card.open .grp-chev{transform:rotate(90deg)}
 .book-meta{font-size:12px;color:var(--sub);margin:6px 0 8px;font-variant-numeric:tabular-nums}
 .book-bar{height:5px}
-.book-lessons{margin:0 0 12px 8px;padding-left:10px;border-left:2px solid var(--line)}
-.book-lessons .lesson-card{margin-bottom:10px}
+.book-card .book-bar{background:var(--line)}
+.book-lessons{margin:0 0 12px 10px;padding-left:12px;border-left:2px solid var(--tree-line)}
+.book-lessons .lesson-card{border-radius:15px;padding:14px 15px;margin-bottom:10px}
+.book-lessons .lesson-title{font-size:15.5px;font-weight:700}
+@keyframes treeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.book-lessons,.book-body,.group-rows{animation:treeIn .18s ease}
 
 /* ---------- home ---------- */
 .home-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(20px + var(--safe-b))}
@@ -384,22 +398,24 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 .list-rows{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(20px + var(--safe-b))}
 .group-hdr{
   display:flex;align-items:center;gap:6px;cursor:pointer;
-  font-size:13px;font-weight:700;color:var(--sub);padding:14px 4px 8px;
-  position:sticky;top:0;z-index:2;background:var(--bg);
+  font-size:13px;font-weight:700;color:var(--sub);padding:10px 4px 8px;
+  position:sticky;top:56px;z-index:2;background:var(--bg);
 }
 .group-hdr small{font-weight:400;margin-left:2px;opacity:.8}
 .grp-chev{width:14px;height:14px;flex:none;opacity:.7;transition:transform .15s ease}
 .group-hdr.open .grp-chev{transform:rotate(90deg)}
 .grp-count{margin-left:auto;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
-.group-rows{padding-top:2px}
+.group-rows{padding-top:2px;margin-left:7px;padding-left:11px;border-left:2px solid var(--tree-line)}
 .book-hdr{
-  display:flex;align-items:center;gap:8px;cursor:pointer;
-  padding:16px 4px 10px;font-size:15px;font-weight:800;color:var(--ink);
+  display:flex;align-items:center;gap:10px;cursor:pointer;
+  background:var(--elev);border:1px solid var(--line);border-radius:14px;
+  height:52px;padding:0 14px;margin:4px 0 8px;
+  font-size:15px;font-weight:800;color:var(--ink);
+  position:sticky;top:0;z-index:3;transition:transform .1s;
 }
-.book-hdr .book-ico{width:17px;height:17px}
-.book-hdr .grp-chev{width:15px;height:15px;opacity:.6}
+.book-hdr:active{transform:scale(.985)}
 .book-hdr.open .grp-chev{transform:rotate(90deg)}
-.book-body{margin-left:7px;padding-left:11px;border-left:2px solid var(--line)}
+.book-body{margin-left:10px;padding-left:12px}
 .row{
   display:flex;align-items:center;gap:12px;background:var(--card);
   border-radius:16px;padding:13px 16px;margin-bottom:9px;box-shadow:var(--shadow);
@@ -548,7 +564,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
         <div class="home-cover">
           <div class="cover-th" lang="th">สวัสดี</div>
           <div class="cover-title">泰语词卡</div>
-          <div class="cover-sub">新编基础泰语二 · 离线词卡 · 进度自动保存</div>
+          <div class="cover-sub">离线词卡 · 进度自动保存</div>
         </div>
         <div id="resumeBox"></div>
         <div class="lesson-list" id="lessonList"></div>
@@ -1146,7 +1162,7 @@ function renderLessons(){
     const total = idxs.length;
     const master = idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
     const learning = idxs.filter(i=>statusOf(WORDS[i].th)==="learning").length;
-    return '<div class="book-card'+(open?' open':'')+'" data-book="'+B.title+'">'+
+    return '<div class="book-card'+(open?' open':'')+'" data-book="'+B.title+'" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'">'+
       '<div class="book-top">'+BOOK_SVG+'<div class="book-title">'+B.title+'</div>'+CHEV_SVG+'</div>'+
       '<div class="book-meta">'+B.lessons.length+' 课 · 共 '+total+' 词 · 已掌握 '+master+' · '+Math.round(master/total*100)+'%</div>'+
       '<div class="lesson-bar book-bar"><i class="bar-master'+(master?' nz':'')+'" style="width:'+(master/total*100)+'%"></i><i class="bar-learning'+(learning?' nz':'')+'" style="width:'+(learning/total*100)+'%"></i></div>'+
@@ -1221,7 +1237,7 @@ function renderList(){
     const bOpen = listBookOpen.has(B.title);
     const idxs = B.lessons.reduce((a,L)=>a.concat(L.idxs),[]);
     const bMaster = idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
-    return '<div class="book-hdr'+(bOpen?' open':'')+'" data-book="'+B.title+'">'+
+    return '<div class="book-hdr'+(bOpen?' open':'')+'" data-book="'+B.title+'" role="button" tabindex="0" aria-expanded="'+(bOpen?'true':'false')+'">'+
       BOOK_SVG+'<span>'+B.title+'</span>'+
       '<span class="grp-count">已掌握 '+bMaster+'/'+idxs.length+'</span>'+
       CHEV_SVG+
@@ -1229,10 +1245,10 @@ function renderList(){
     (bOpen ? '<div class="book-body">'+B.lessons.map(L=>{
       const open = listOpen.has(L.title);
       const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
-      return '<div class="group-hdr'+(open?' open':'')+'" data-lesson="'+L.title+'">'+
-        CHEV_SVG+
+      return '<div class="group-hdr'+(open?' open':'')+'" data-lesson="'+L.title+'" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'">'+
         '<span>'+L.title+'</span>'+
         '<span class="grp-count">已掌握 '+master+'/'+L.idxs.length+'</span>'+
+        CHEV_SVG+
       '</div>'+
       (open ? '<div class="group-rows">'+L.idxs.map(i=>rowHtml(WORDS[i], false)).join("")+'</div>' : '');
     }).join("")+'</div>' : '');
@@ -1254,6 +1270,13 @@ $("listRows").addEventListener("click", e=>{
   if(listOpen.has(t)) listOpen.delete(t); else listOpen.add(t);
   renderList();
 });
+function hdrKey(e){
+  if(e.key!=="Enter" && e.key!==" ") return;
+  const h = e.target.closest(".book-card,.book-hdr,.group-hdr");
+  if(h){ e.preventDefault(); h.click(); }
+}
+$("lessonList").addEventListener("keydown", hdrKey);
+$("listRows").addEventListener("keydown", hdrKey);
 function bindRowPlay(containerId){
   $(containerId).addEventListener("click", e=>{
     const row = e.target.closest(".row");
