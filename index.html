@@ -535,19 +535,22 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 
 /* ---------- settings sheet ---------- */
 #sheetBackdrop{position:fixed;inset:0;background:rgba(10,14,22,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
-#sheet,#authSheet{
+#sheet,#authSheet,#syncSheet{
   position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
   border-radius:28px 28px 0 0;padding:0;
   transform:translateY(105%);transition:transform .3s cubic-bezier(.3,.7,.3,1);
   max-height:80dvh;display:flex;flex-direction:column;overflow:hidden;
 }
+#syncSheet{z-index:51}
 body.sheet-open #sheet{transform:none}
 body.auth-open #authSheet{transform:none}
-body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-events:auto}
+body.sync-open #syncSheet{transform:none}
+body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #sheetBackdrop{opacity:1;pointer-events:auto}
 @media (min-width:521px){
-  #sheet,#authSheet{left:50%;right:auto;width:430px;transform:translate(-50%,105%)}
+  #sheet,#authSheet,#syncSheet{left:50%;right:auto;width:430px;transform:translate(-50%,105%)}
   body.sheet-open #sheet{transform:translate(-50%,0)}
   body.auth-open #authSheet{transform:translate(-50%,0)}
+  body.sync-open #syncSheet{transform:translate(-50%,0)}
 }
 .sheet-head{
   flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;
@@ -592,6 +595,26 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
 .auth-lead{line-height:1.7;margin-bottom:12px}
 .auth-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .auth-steps div{font-size:13px;color:var(--sub);line-height:1.6;background:var(--elev);border-radius:12px;padding:9px 12px}
+.auth-steps b{color:var(--ink);font-weight:700}
+.gh-input-row{display:flex;gap:8px;align-items:stretch}
+.gh-input-row .gh-input{flex:1;min-width:0}
+.gh-paste{flex:none;width:66px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--elev);color:var(--ink);font-size:13px;font-weight:600}
+.gh-paste:active{background:var(--line)}
+/* 同步码（免账号跨设备） */
+.sync-seg{margin:10px 0 14px}
+.sync-seg button{flex:1;text-align:center}
+.sync-hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.sync-code{
+  width:100%;min-height:120px;max-height:200px;border-radius:12px;border:1px solid var(--line);
+  background:var(--elev);color:var(--ink);padding:10px 12px;font-size:12px;line-height:1.55;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;word-break:break-all;
+}
+.sync-code:focus{outline:2px solid var(--brand);border-color:transparent}
+.sync-meta{font-size:11.5px;color:var(--sub);margin-top:6px}
+.sync-msg{margin-top:10px;font-size:13px;line-height:1.5;color:var(--sub);display:none}
+.sync-msg.show{display:block}
+.sync-msg.err{color:var(--no-text)}
+#syncSheet .btn-ghost{background:var(--elev);border:1px solid var(--line);box-shadow:none}
 .auth-user{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .auth-avatar{
   width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);
@@ -691,7 +714,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
         </div>
         <div id="resumeBox"></div>
         <div class="lesson-list" id="lessonList"></div>
-        <div class="ver-line">@2026 V0.93</div>
+        <div class="ver-line">@2026 V0.94</div>
       </div>
     </section>
 
@@ -780,8 +803,8 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     </div>
   </div>
   <div class="set-row">
-    <div><div class="set-label">进度备份</div><div class="set-desc">导出小文件存 iCloud/微信，换机或清数据后恢复</div></div>
-    <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button></div>
+    <div><div class="set-label">进度备份</div><div class="set-desc">导出文件，或复制「同步码」发微信，换机/清数据后恢复</div></div>
+    <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button><button id="btnSync">同步码</button></div>
   </div>
   <button class="sheet-danger" id="btnReset">重置学习进度</button>
   <div class="sheet-note">发音为预生成真人音色音频，离线可用<br>进度保存在本机浏览器中</div>
@@ -791,7 +814,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     <div class="sponsor-cap">喜欢这个小网站？赞赏一杯，鼓励作者继续更新</div>
     <div class="sponsor-hint">点按放大 · 微信内长按识别</div>
   </div>
-  <div class="ver-line ver-sheet">@2026 V0.93</div>
+  <div class="ver-line ver-sheet">@2026 V0.94</div>
   </div>
 </div>
 
@@ -821,7 +844,10 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     </div>
     <div class="set-desc auth-lead" id="authLead"></div>
     <div class="auth-steps" id="authSteps"></div>
-    <input id="ghToken" type="password" class="gh-input" placeholder="粘贴令牌" autocomplete="off">
+    <div class="gh-input-row">
+      <input id="ghToken" type="password" class="gh-input" placeholder="粘贴令牌" autocomplete="off">
+      <button class="gh-paste" id="btnPasteToken" type="button" aria-label="从剪贴板粘贴令牌">粘贴</button>
+    </div>
     <div class="gh-btns">
       <a class="btn btn-ghost gh-btn" id="getTokenLink" href="#" target="_blank" rel="noopener">获取令牌</a>
       <button class="btn btn-primary gh-btn" id="btnGhLogin">登录</button>
@@ -841,6 +867,35 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
     <button class="sheet-danger" id="btnGhLogout2">退出登录</button>
     <div class="set-desc gh-note" id="authAcctNote">存档仅自己可见；退出只清除本机令牌，云存档保留在你的账号里。</div>
   </div>
+  </div>
+</div>
+<div id="syncSheet">
+  <div class="sheet-head">
+    <div class="sheet-grip"></div>
+    <div class="sheet-title">同步码 · 免账号</div>
+    <button class="sheet-close" id="btnSyncClose" aria-label="关闭同步码">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="seg sync-seg" id="segSync">
+      <button data-sync="gen">复制我的进度</button>
+      <button data-sync="restore">粘贴恢复</button>
+    </div>
+    <div id="syncGenBox">
+      <div class="sync-hint">把下面这串「同步码」复制后发到微信「文件传输助手」或任意聊天；在另一台设备打开本应用 → 设置 → 同步码 → 粘贴恢复。<b>无需注册账号、无需令牌</b>，进度随码走。</div>
+      <textarea id="syncCodeOut" class="sync-code" readonly aria-label="同步码"></textarea>
+      <div class="sync-meta" id="syncMeta"></div>
+      <div class="gh-btns">
+        <button class="btn btn-primary gh-btn" id="btnCopySync">复制同步码</button>
+      </div>
+    </div>
+    <div id="syncRestoreBox" style="display:none">
+      <div class="sync-hint">在输入框里长按 → 粘贴另一台设备发来的同步码，然后点「恢复进度」。恢复会<b>覆盖本机当前进度</b>。</div>
+      <textarea id="syncCodeIn" class="sync-code" placeholder="在此粘贴同步码" aria-label="粘贴同步码"></textarea>
+      <div class="gh-btns">
+        <button class="btn btn-primary gh-btn" id="btnRestoreSync">恢复进度</button>
+      </div>
+      <div class="sync-msg" id="syncMsg" role="status" aria-live="polite"></div>
+    </div>
   </div>
 </div>
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -1491,7 +1546,7 @@ function openAuth(open){ document.body.classList.toggle("auth-open", open); if(o
 $("btnSettings").addEventListener("click", ()=>{ syncSheet(); openSheet(true); });
 $("btnAuth").addEventListener("click", ()=>openAuth(true));
 $("btnGhOpen").addEventListener("click", ()=>{ openSheet(false); openAuth(true); });
-$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); });
+$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); openSync(false); });
 $("btnSheetClose").addEventListener("click", ()=>openSheet(false));
 $("btnAuthClose").addEventListener("click", ()=>openAuth(false));
 function syncSheet(){
@@ -1594,6 +1649,121 @@ $("fileImport").addEventListener("change", e=>{
   r.readAsText(f);
 });
 
+/* ---------------- 同步码（免账号跨设备：压缩 JSON → base64url 短串） ---------------- */
+function b64urlFromBytes(u8){
+  let bin = "";
+  for(let i=0;i<u8.length;i+=8192) bin += String.fromCharCode.apply(null, u8.subarray(i,i+8192));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function bytesFromB64url(s){
+  s = s.replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s += "=";
+  const bin = atob(s);
+  const u8 = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+/* TC2=deflate-raw 压缩（原生 CompressionStream，无外部依赖）；TC1=未压缩兜底（旧浏览器/微信内核） */
+async function makeSyncCode(){
+  const bytes = new TextEncoder().encode(JSON.stringify(envelope()));
+  if(typeof CompressionStream !== "undefined"){
+    try{
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      const buf = await new Response(stream).arrayBuffer();
+      return "TC2." + b64urlFromBytes(new Uint8Array(buf));
+    }catch(e){ /* 退回未压缩 */ }
+  }
+  return "TC1." + b64urlFromBytes(bytes);
+}
+async function parseSyncCode(code){
+  code = String(code||"").trim().replace(/\s+/g,"");
+  const m = /^(TC[12])\./.exec(code);
+  if(!m) return null;
+  let bytes;
+  try{ bytes = bytesFromB64url(code.slice(m[0].length)); }catch(e){ return null; }
+  if(m[1]==="TC2"){
+    if(typeof DecompressionStream === "undefined") return null;
+    try{
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    }catch(e){ return null; }
+  }
+  let data;
+  try{ data = JSON.parse(new TextDecoder().decode(bytes)); }catch(e){ return null; }
+  if(!data || typeof data!=="object" || !data.words || typeof data.words!=="object") return null;
+  return data;
+}
+function setSyncMsg(text, err){
+  const m = $("syncMsg");
+  m.textContent = text||"";
+  m.classList.toggle("show", !!text);
+  m.classList.toggle("err", !!err);
+}
+async function genSyncCode(){
+  const out = $("syncCodeOut");
+  out.value = "生成中…"; $("syncMeta").textContent = "";
+  try{
+    const code = await makeSyncCode();
+    out.value = code;
+    const n = Object.keys(S.words||{}).length;
+    $("syncMeta").textContent = "共 "+code.length+" 字符 · 含 "+n+" 词进度";
+  }catch(e){
+    out.value = ""; $("syncMeta").textContent = "生成失败，请改用「导出」文件";
+  }
+}
+function setSyncMode(mode){
+  document.querySelectorAll("#segSync button").forEach(b=>{
+    const on = b.dataset.sync===mode;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on?"true":"false");
+  });
+  $("syncGenBox").style.display = mode==="gen" ? "" : "none";
+  $("syncRestoreBox").style.display = mode==="restore" ? "" : "none";
+  setSyncMsg("");
+  if(mode==="gen") genSyncCode();
+}
+function openSync(open){
+  document.body.classList.toggle("sync-open", open);
+  if(open) setSyncMode("gen");
+}
+async function copySyncCode(){
+  const out = $("syncCodeOut"), code = out.value;
+  if(!code || code==="生成中…"){ toast("同步码还在生成，请稍候"); return; }
+  let ok = false;
+  try{ await navigator.clipboard.writeText(code); ok = true; }catch(e){}
+  if(!ok){ try{ out.focus(); out.select(); out.setSelectionRange(0, code.length); ok = document.execCommand("copy"); }catch(e){} }
+  if(ok) toast("已复制，去微信粘贴发送吧");
+  else { out.focus(); out.select(); toast("请长按文本框全选后复制"); }
+}
+async function restoreSyncCode(){
+  const raw = $("syncCodeIn").value;
+  if(!raw.trim()){ setSyncMsg("请先粘贴同步码", true); return; }
+  setSyncMsg("正在解析…");
+  const data = await parseSyncCode(raw);
+  if(!data){ setSyncMsg("同步码无效或已损坏，请完整复制后重试", true); return; }
+  const n = Object.keys(data.words).length;
+  if(!confirm("将用同步码覆盖本机当前进度（含 "+n+" 词记录），确定？")){ setSyncMsg(""); return; }
+  importProgressData(data);
+  openSync(false);
+  toast("进度已恢复");
+}
+async function pasteTokenFromClipboard(){
+  const inp = $("ghToken");
+  try{
+    const t = await navigator.clipboard.readText();
+    if(t && t.trim()){ inp.value = t.trim(); setAuthMsg(""); toast("已粘贴，点「登录」"); return; }
+  }catch(e){}
+  inp.focus();
+  toast("请长按输入框选择「粘贴」");
+}
+$("btnSync").addEventListener("click", ()=>openSync(true));
+$("btnSyncClose").addEventListener("click", ()=>openSync(false));
+document.querySelectorAll("#segSync button").forEach(b=>b.addEventListener("click", ()=>setSyncMode(b.dataset.sync)));
+$("btnCopySync").addEventListener("click", copySyncCode);
+$("btnRestoreSync").addEventListener("click", restoreSyncCode);
+$("syncCodeOut").addEventListener("focus", e=>e.target.select());
+$("btnPasteToken").addEventListener("click", pasteTokenFromClipboard);
+
 /* ---------------- 云存档（GitHub Gist / Gitee 代码片段，双线路） ---------------- */
 const GH_KEY = "thaiCards.gh";
 const GH_FILE = "thai-cards-progress.json";
@@ -1606,7 +1776,7 @@ const PROVIDERS = {
     storeNoun:"私密代码片段",
     lead:'不登录也能用，进度存本机。登录后自动同步到<b>你自己 Gitee（码云）账号</b>下的私密代码片段：国内可稳定访问，换设备登录即恢复；多人各自登录、存档互不可见。',
     steps:[
-      '1 · 点「获取令牌」打开 Gitee，勾选 gists 权限（user_info 默认必选），生成新令牌',
+      '1 · 点「获取令牌」打开 Gitee，<b>只需勾选 gists 这一项</b>（user_info 为必选、已默认勾好），点提交生成令牌',
       '2 · 复制令牌，粘贴到下面输入框',
       '3 · 点「登录」，自动在你账号下创建私密存档'
     ],
@@ -1925,8 +2095,8 @@ function toast(msg){
   toastTimer = setTimeout(()=>t.classList.remove("show"), 2400);
 }
 document.addEventListener("keydown", e=>{
-  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open")){
-    if(e.key==="Escape"){ openSheet(false); openAuth(false); }
+  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open") || document.body.classList.contains("sync-open")){
+    if(e.key==="Escape"){ openSheet(false); openAuth(false); openSync(false); }
     return;
   }
   if(document.body.dataset.view !== "study") return;
