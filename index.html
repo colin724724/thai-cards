@@ -25,6 +25,20 @@
     var b=document.createElement('button');b.textContent='重新加载';
     b.style.cssText='margin-top:20px;padding:13px 26px;font-size:16px;border-radius:14px;border:none;background:#2E7D4A;color:#fff;display:block';
     b.onclick=function(){location.reload();};d.appendChild(b);
+    /* D6 逃生门：卸载全部 SW + 清 thai-cards-* 缓存 + 重载，绕开旧 SW/截断直连网络拿新版（卡死设备唯一自助出口） */
+    var b2=document.createElement('button');b2.textContent='清除缓存并重载（修复卡死）';
+    b2.style.cssText='margin-top:12px;padding:13px 26px;font-size:16px;border-radius:14px;border:none;background:#B93A30;color:#fff;display:block';
+    b2.onclick=function(){
+      b2.disabled=true;b2.textContent='清理中…';
+      var done=function(){location.reload();};
+      try{
+        (navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([]))
+          .then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})
+          .then(function(){return caches.keys();})
+          .then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("thai-cards")===0;}).map(function(k){return caches.delete(k);}));})
+          .then(done).catch(done);
+      }catch(e){done();}
+    };d.appendChild(b2);
     document.body.appendChild(d);
   }
   window.addEventListener('error',function(e){
@@ -35,6 +49,7 @@
       +'\nhtmlLen: '+document.documentElement.outerHTML.length);
   },true);
   window.addEventListener('unhandledrejection',function(e){
+    if(window.__booted)return; /* 启动完成后不再因偶发异步拒绝弹出全屏黑遮罩 */
     overlay('应用启动出错（异步）','原因: '+((e.reason&&e.reason.message)||e.reason||'未知'));
   });
   function check(){
@@ -51,7 +66,23 @@
   }
   if(document.readyState==='complete')setTimeout(check,2500);
   else window.addEventListener('load',function(){setTimeout(check,2500);});
+  setTimeout(check,8000); /* D6: 主脚本 hang（load 不触发）时的无条件兜底 */
 })();
+</script>
+<script>
+/* D6: SW 注册独立于主脚本（head，ES5）。主脚本截断/崩溃时此处仍执行，
+   保证更新检查/自动重载存活，打破「脚本死→永不注册更新」死锁。 */
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+  var hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){ if(hadController) location.reload(); });
+  window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){}); });
+  var checkUpdate=function(){
+    if(!navigator.serviceWorker.controller)return;
+    navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update().catch(function(){});}).catch(function(){});
+  };
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden)checkUpdate(); });
+  window.addEventListener("pageshow",function(e){ if(e.persisted)checkUpdate(); });
+}
 </script>
 <style>
 /* 视觉风格 02-soft-gradient：暖白柔渐变·健康仪表盘（浅） + 暖炭暗夜同款渐变（深） */
@@ -1214,60 +1245,92 @@ let pillTimer = null;
 function pillShow(html, cls){
   const p = $("audioPill"); if(!p) return;
   clearTimeout(pillTimer);
+  p.onclick = null; /* C7: 清掉跨课泄漏的重试回调 */
   p.className = "audio-pill" + (cls ? " " + cls : "");
   p.innerHTML = html; p.hidden = false;
 }
-function pillHide(){ const p = $("audioPill"); if(p) p.hidden = true; }
+function pillHide(){ const p = $("audioPill"); if(p){ p.hidden = true; p.onclick = null; } }
 function pillOk(msg){
   pillShow('<span>' + msg + '</span>', "ok");
   pillTimer = setTimeout(pillHide, 800);
 }
+/* C4: bundle 形状校验（plain object、非空、值均 dataURI 字符串），防损坏缓存误标已加载 */
+function isValidBundle(d){
+  if(!d || typeof d !== "object" || Array.isArray(d)) return false;
+  const ks = Object.keys(d); if(!ks.length) return false;
+  return ks.every(k => typeof d[k] === "string" && d[k].startsWith("data:audio/"));
+}
+async function cacheEvict(url){
+  try{ for(const k of await caches.keys()){ const c = await caches.open(k); if(await c.match(url)) await c.delete(url); } }catch(e){}
+}
+/* C2: 30s 超时 + 8MB 上限 + 完整性校验，防 singleflight 永久卡死 / 持久化截断字节 */
 function fetchBundleProgress(m, onp){
-  return fetch(m.url, {cache:"no-cache"}).then(async res => {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  return fetch(m.url, {cache:"no-cache", signal: ctrl.signal}).then(async res => {
     if(!res.ok) throw new Error("http " + res.status);
-    const total = m.bytes || 0;
-    if(!res.body || !res.body.getReader){ onp && onp(-1); return res.json(); }
+    const total = m.bytes || 0, MAX = 8 * 1024 * 1024;
+    if(!res.body || !res.body.getReader){
+      onp && onp(-1);
+      const copy = res.clone();
+      const d = await res.json();
+      if(!isValidBundle(d)) throw new Error("bad bundle shape");
+      try{ if(window.caches){ const c = await caches.open("thai-cards-audio"); await c.put(m.url, copy); } }catch(e){}
+      return d;
+    }
     const reader = res.body.getReader();
     const chunks = []; let got = 0;
     for(;;){
       const r = await reader.read();
       if(r.done) break;
       chunks.push(r.value); got += r.value.length;
+      if(got > MAX){ ctrl.abort(); throw new Error("bundle too large"); }
       onp && onp(total ? Math.min(99, Math.round(got / total * 100)) : -1);
     }
     const buf = new Uint8Array(got); let off = 0;
     for(const c of chunks){ buf.set(c, off); off += c.length; }
+    const data = JSON.parse(new TextDecoder().decode(buf));
+    if(!isValidBundle(data)) throw new Error("bad bundle shape");
+    if(total && got !== total) throw new Error("truncated"); /* 拒绝持久化截断字节 */
     /* 主动写入 CacheStorage：首启预取时 SW 尚未激活、不会拦截缓存，故由应用自写，保证一次联网后全离线 */
     try{ if(window.caches){ const c = await caches.open("thai-cards-audio"); await c.put(m.url, new Response(buf, {headers: {"Content-Type": "application/json"}})); } }catch(e){}
-    return JSON.parse(new TextDecoder().decode(buf));
-  });
+    return data;
+  }).finally(() => clearTimeout(timer));
 }
+/* C4: never-reject 契约——任何内部错误 catch→resolve false，杜绝 unhandledrejection 触发全屏诊断 */
 function ensureLessonAudio(title, withPill){
   if(audioLoaded[title]) return Promise.resolve(true);
   if(audioLoading[title]) return audioLoading[title];
   const m = AUDIO_MANIFEST[title];
   if(!m){ audioLoaded[title] = true; return Promise.resolve(true); }
+  const inStudy = () => document.body.dataset.view === "study";
   const p = (async () => {
-    const hit = await cacheGet(m.url);
-    if(hit){
-      Object.assign(AUDIO_MAP, await hit.json()); audioLoaded[title] = true;
-      if(withPill) pillOk("✓ 本课语音已离线就绪");
-      return true;
-    }
-    if(!navigator.onLine){ if(withPill) pillShow('<span>当前离线 · 联网后自动加载语音</span>'); return false; }
-    if(withPill) pillShow('<span>加载本课语音 <b id="apPct">…</b></span><span class="ap-bar"><i id="apBar"></i></span>');
     try{
+      const hit = await cacheGet(m.url);
+      if(hit){
+        try{
+          const data = await hit.json();
+          if(isValidBundle(data)){
+            Object.assign(AUDIO_MAP, data); audioLoaded[title] = true;
+            if(withPill && inStudy()) pillOk("✓ 本课语音已离线就绪");
+            return true;
+          }
+        }catch(e){}
+        await cacheEvict(m.url); /* 损坏/截断缓存驱逐，回退网络重取 */
+      }
+      if(!navigator.onLine){ if(withPill && inStudy()) pillShow('<span>当前离线 · 联网后自动加载语音</span>'); return false; }
+      if(withPill && inStudy()) pillShow('<span>加载本课语音 <b id="apPct">…</b></span><span class="ap-bar"><i id="apBar"></i></span>');
       const data = await fetchBundleProgress(m, pct => {
-        if(!withPill) return;
+        if(!withPill || !inStudy()) return;
         const t = $("apPct"), b = $("apBar"), pill = $("audioPill");
         if(pct < 0){ if(t) t.textContent = "…"; if(pill) pill.classList.add("indet"); }
         else { if(t) t.textContent = pct + "%"; if(b) b.style.width = pct + "%"; if(pill) pill.classList.remove("indet"); }
       });
       Object.assign(AUDIO_MAP, data); audioLoaded[title] = true;
-      if(withPill) pillOk("✓ 本课语音已离线就绪");
+      if(withPill && inStudy()) pillOk("✓ 本课语音已离线就绪");
       return true;
     }catch(e){
-      if(withPill){
+      if(withPill && inStudy()){
         pillShow('<span>语音加载失败 · 点此重试</span>', "err");
         const pill = $("audioPill");
         if(pill) pill.onclick = () => { pill.onclick = null; ensureLessonAudio(title, true); };
@@ -1280,8 +1343,28 @@ function ensureLessonAudio(title, withPill){
   return p;
 }
 function prefetchAllAudio(){
-  if(!navigator.onLine) return;
-  (async () => { for(const t of Object.keys(AUDIO_MANIFEST)){ if(!audioLoaded[t]) await ensureLessonAudio(t, false); } })();
+  /* 仅写入 CacheStorage 供离线兜底，不解包进内存 AUDIO_MAP，避免扩课后冷启动触发 iOS Jetsam 内存强杀 */
+  if(!navigator.onLine || !window.caches) return;
+  (async () => {
+    let cache;
+    try{ cache = await caches.open("thai-cards-audio"); }catch(e){ return; }
+    for(const t of Object.keys(AUDIO_MANIFEST)){
+      const m = AUDIO_MANIFEST[t];
+      if(!m || audioLoaded[t]) continue;
+      try{
+        if(await cache.match(m.url)) continue;
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 30000);
+        try{
+          const res = await fetch(m.url, {cache: "no-cache", signal: ctrl.signal});
+          if(!res.ok) continue;
+          const buf = new Uint8Array(await res.arrayBuffer());
+          if(m.bytes && buf.length !== m.bytes) continue;
+          await cache.put(m.url, new Response(buf, {headers: {"Content-Type": "application/json"}}));
+        }finally{ clearTimeout(tm); }
+      }catch(e){}
+    }
+  })();
 }
 
 /* ---------------- session ---------------- */
@@ -1300,6 +1383,11 @@ function startSession(kind){
   showView("study");
   renderCard();
   if(S.current.type === "lesson") ensureLessonAudio(S.current.title, true);
+  else if(S.current.type === "wrong"){
+    /* 生词本可能跨课：提前静默解包队列涉及的课到内存，确保首次点喇叭直接出声（避免 iOS 异步丢失手势） */
+    const need = new Set(idxs.map(i => lessonOf(WORDS[i])));
+    need.forEach(t => ensureLessonAudio(t, false));
+  }
 }
 function now0(){ return Date.now(); }
 function currentWord(){ return session ? WORDS[session.queue[session.pos]] : null; }
@@ -2367,7 +2455,7 @@ $("btnGhSync").addEventListener("click", doGhSync);
 $("btnGhSync2").addEventListener("click", doGhSync);
 $("btnGhLogout").addEventListener("click", doGhLogout);
 $("btnGhLogout2").addEventListener("click", doGhLogout);
-window.addEventListener("online", ()=>{ if(GH){ ghPull().then(()=>{ if((S.updated||0) > (GH.updated||0)) ghPush(); }); } });
+window.addEventListener("online", ()=>{ prefetchAllAudio(); /* C3: 恢复联网自动补预取音频，兑现「联网后自动加载」 */ if(GH){ ghPull().then(()=>{ if((S.updated||0) > (GH.updated||0)) ghPush(); }); } });
 /* 关页/切后台兜底补传：keepalive PATCH（幂等，重复无害）。iOS beforeunload 不可靠，故同时挂 pagehide 与 visibilitychange-hidden */
 function keepalivePush(){
   if(!(GH && navigator.onLine && (S.updated||0) > (GH.updated||0))) return;
@@ -2445,21 +2533,7 @@ syncGhUI();
 window.__booted = true; /* 启动诊断：UI 初始化完成标记 */
 prefetchAllAudio(); /* 首次联网后台预取全部课音频包，保证一次联网后全离线 */
 if(GH) ghPull();
-
-/* Service Worker：https（或 localhost）下注册，整站缓存供离线使用 */
-if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(hadController) location.reload(); });
-  /* updateViaCache:'none'：Safari 可按 HTTP 头缓存 sw.js 达 24h，强制每次更新检查走网络，杜绝旧 SW 滞留 */
-  window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).catch(()=>{}); });
-  /* 主屏幕 App 挂起恢复不触发更新周期：回前台 / bfcache 恢复时主动检查更新 */
-  const checkUpdate = ()=>{
-    if(!navigator.serviceWorker.controller) return;
-    navigator.serviceWorker.getRegistration().then(r=>{ if(r) r.update().catch(()=>{}); }).catch(()=>{});
-  };
-  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
-  window.addEventListener("pageshow", e=>{ if(e.persisted) checkUpdate(); });
-}
+/* SW 注册/更新/自动重载已移至 head 独立脚本（主脚本崩溃时仍存活），此处不再重复注册 */
 </script>
 </body>
 </html>
