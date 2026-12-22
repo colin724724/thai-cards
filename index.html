@@ -435,10 +435,15 @@ body.sheet-open #sheetBackdrop{opacity:1;pointer-events:auto}
       <button data-theme="dark">深色</button>
     </div>
   </div>
+  <div class="set-row">
+    <div><div class="set-label">进度备份</div><div class="set-desc">导出小文件存 iCloud/微信，换机或清数据后恢复</div></div>
+    <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button></div>
+  </div>
   <button class="sheet-danger" id="btnReset">重置学习进度</button>
   <div class="sheet-note">发音为预生成真人音色音频，离线可用<br>进度保存在本机浏览器中</div>
 </div>
 <div id="toast"></div>
+<input type="file" id="fileImport" accept=".json,application/json" hidden>
 
 <script>
 "use strict";
@@ -911,6 +916,44 @@ $("btnReset").addEventListener("click", ()=>{
   startSession();
 });
 
+/* ---------------- 进度备份 / 恢复 ---------------- */
+function exportProgress(){
+  const blob = new Blob([JSON.stringify(S)], {type:"application/json"});
+  const a = document.createElement("a");
+  const d = new Date(), pad = n => String(n).padStart(2,"0");
+  a.href = URL.createObjectURL(blob);
+  a.download = "thai-cards-progress-" + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast("进度已导出，请妥善保存文件");
+}
+function importProgressData(data){
+  if(!data || typeof data !== "object" || !data.words || typeof data.words !== "object") return false;
+  S.words = data.words;
+  if(data.current && data.current.type) S.current = data.current;
+  if(data.settings) Object.assign(S.settings, data.settings);
+  save(); applyTheme(); updateBadge(); startSession();
+  return true;
+}
+$("btnExport").addEventListener("click", exportProgress);
+$("btnImport").addEventListener("click", ()=>$("fileImport").click());
+$("fileImport").addEventListener("change", e=>{
+  const f = e.target.files[0];
+  e.target.value = "";
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    let data = null;
+    try{ data = JSON.parse(r.result); }catch(err){}
+    if(!data || !data.words || typeof data.words !== "object"){ toast("文件格式不对，不是进度备份"); return; }
+    if(!confirm("将用该备份覆盖当前进度，确定？")) return;
+    importProgressData(data);
+    openSheet(false);
+    toast("进度已恢复");
+  };
+  r.readAsText(f);
+});
+
 /* ---------------- misc ---------------- */
 let toastTimer = null;
 function toast(msg){
@@ -935,6 +978,8 @@ startSession();
 
 /* Service Worker：https（或 localhost）下注册，整站缓存供离线使用 */
 if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(hadController) location.reload(); });
   window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
 }
 </script>
