@@ -230,18 +230,21 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* ---------- header ---------- */
 header{
   padding:calc(var(--safe-t) + 14px) 20px 8px;
-  display:flex;align-items:center;gap:6px;flex:none;
+  display:flex;align-items:center;gap:4px;flex:none;
 }
 .hdr-title{font-size:19px;font-weight:500;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .hdr-count{margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;flex:none;margin-right:4px}
+/* 首页顶栏 5 个图标按钮空间紧张：隐藏首页词数（书本卡已含「N 课·共 X 词」），把空间让给完整应用名；按钮仍靠右 */
+body[data-view="home"] .hdr-count{display:none}
+body[data-view="home"] #btnQuickExport{margin-left:auto}
 @media (max-width:375px){header{padding-left:16px;padding-right:16px}}
 .icon-btn{
-  width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--ico-bg);color:var(--ico-ink);flex:none;
   box-shadow:0 2px 8px rgba(23,23,21,.045);
 }
 .icon-btn:active{background:var(--elev)}
-.icon-btn svg{width:17px;height:17px}
+.icon-btn svg{width:16px;height:16px}
 .icon-btn.spinning svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #progress{height:3px;margin:0 20px;background:var(--line);border-radius:99px;overflow:hidden;flex:none}
@@ -659,7 +662,7 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 
 /* ---------- settings sheet ---------- */
 #sheetBackdrop{position:fixed;inset:0;background:rgba(10,14,22,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
-#sheet,#authSheet,#syncSheet{
+#sheet,#authSheet,#syncSheet,#offlineSheet{
   position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
   border-radius:28px 28px 0 0;padding:0;
   transform:translateY(105%);transition:transform .3s cubic-bezier(.3,.7,.3,1);
@@ -669,12 +672,14 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 body.sheet-open #sheet{transform:none}
 body.auth-open #authSheet{transform:none}
 body.sync-open #syncSheet{transform:none}
-body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #sheetBackdrop{opacity:1;pointer-events:auto}
+body.offline-open #offlineSheet{transform:none}
+body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #sheetBackdrop,body.offline-open #sheetBackdrop{opacity:1;pointer-events:auto}
 @media (min-width:521px){
-  #sheet,#authSheet,#syncSheet{left:50%;right:auto;width:430px;transform:translate(-50%,105%)}
+  #sheet,#authSheet,#syncSheet,#offlineSheet{left:50%;right:auto;width:430px;transform:translate(-50%,105%)}
   body.sheet-open #sheet{transform:translate(-50%,0)}
   body.auth-open #authSheet{transform:translate(-50%,0)}
   body.sync-open #syncSheet{transform:translate(-50%,0)}
+  body.offline-open #offlineSheet{transform:translate(-50%,0)}
 }
 .sheet-head{
   flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;
@@ -705,13 +710,23 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 .sheet-danger{margin-top:18px;width:100%;height:48px;border-radius:999px;background:var(--no-soft);color:var(--no-text);font-size:15px;font-weight:600}
 .gh-row{flex-direction:column;align-items:stretch;gap:10px}
 .gh-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-/* 离线语音包下载管理 */
-.offline-row{flex-direction:column;align-items:stretch;gap:10px}
-.offline-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+/* 离线语音包下载管理（独立面板，书→课两级折叠，书多也不冗长） */
+.offline-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0 2px}
+.offline-sum{font-size:13px;color:var(--sub);flex:1;min-width:0;font-variant-numeric:tabular-nums}
 .offline-all{flex:none;padding:8px 16px;border-radius:999px;background:var(--btn-primary-bg);color:var(--btn-primary-ink);font-size:13px;font-weight:600}
 .offline-all:disabled{opacity:.5}
-#offlineList{display:flex;flex-direction:column;gap:8px}
-.ol-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--elev);border-radius:16px;padding:11px 14px}
+#offlineList{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.ol-book{background:var(--elev);border-radius:16px;overflow:hidden}
+.ol-book-head{display:flex;align-items:center;gap:9px;padding:12px 14px;cursor:pointer}
+.ol-book-head:active{background:var(--card)}
+.ol-book-head .book-ico{width:26px;height:26px;padding:5px;flex:none;background:var(--card);border-radius:9px;color:var(--brand-text)}
+.ol-book-title{font-size:14px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol-book-meta{flex:none;font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.ol-book-meta.ok{color:var(--ok-text);font-weight:600}
+.ol-book-head .grp-chev{width:22px;height:22px;padding:4px;flex:none;background:var(--card);border-radius:50%;color:var(--ink);opacity:1;transition:transform .15s ease}
+.ol-book.open .ol-book-head .grp-chev{transform:rotate(90deg)}
+.ol-book-lessons{padding:0 12px 12px 14px;display:flex;flex-direction:column;gap:8px;animation:treeIn .18s ease}
+.ol-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:14px;padding:11px 14px}
 .ol-info{flex:1;min-width:0}
 .ol-name{font-size:14px;font-weight:600}
 .ol-meta{font-size:11.5px;color:var(--sub);margin-top:2px}
@@ -725,7 +740,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 .ol-btn{flex:none;padding:7px 15px;border-radius:999px;background:var(--brand-soft);color:var(--brand-text);font-size:13px;font-weight:600}
 .ol-btn.ol-del{background:var(--no-soft);color:var(--no-text)}
 .ol-btn:disabled{opacity:.55}
-.offline-auto{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:4px}
+.offline-auto{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .offline-auto>div:first-child{flex:1;min-width:0}
 .gh-input{
   width:100%;height:46px;border-radius:12px;border:1px solid var(--line);
@@ -827,6 +842,9 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     </button>
     <button class="icon-btn" id="btnAuth" aria-label="登录 / 云存档账户">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    </button>
+    <button class="icon-btn" id="btnOffline" aria-label="离线语音包" title="离线语音包">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
     </button>
     <button class="icon-btn" id="btnUpdate" aria-label="检查更新，获取最新版本" title="检查更新">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -977,17 +995,6 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     <div><div class="set-label">进度备份</div><div class="set-desc">导出/导入：存文件换机恢复<br><b>同步码</b>：免账号，复制发微信即可跨设备同步</div></div>
     <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button><button id="btnSync">同步码</button></div>
   </div>
-  <div class="set-row offline-row">
-    <div class="offline-head">
-      <div><div class="set-label">离线语音包</div><div class="set-desc" id="offlineSummary">按课下载真人发音，离线也能点读</div></div>
-      <button class="offline-all" id="btnOfflineAll">全部下载</button>
-    </div>
-    <div id="offlineList"></div>
-    <div class="offline-auto">
-      <div><div class="set-label">联网时自动下载</div><div class="set-desc">首次联网后台补齐全部语音，蜂窝流量可关</div></div>
-      <button class="switch" id="swAutoAudio" role="switch" aria-label="联网时自动下载语音"></button>
-    </div>
-  </div>
   <button class="sheet-danger" id="btnReset">重置学习进度</button>
   <div class="sheet-note">发音为预生成真人音色音频，离线可用<br>进度保存在本机浏览器中</div>
   <div class="settings-foot">该程序和网站仅用于个人学习，如有任何问题请联系 <a href="mailto:colin724@gmail.com">colin724@gmail.com</a></div>
@@ -997,6 +1004,26 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     <div class="sponsor-hint">点按放大 · 微信内长按识别</div>
   </div>
   <div class="ver-line ver-sheet">@2026 V0.94</div>
+  </div>
+</div>
+
+<div id="offlineSheet">
+  <div class="sheet-head">
+    <div class="sheet-grip"></div>
+    <div class="sheet-title">离线语音包</div>
+    <button class="sheet-close" id="btnOfflineClose" aria-label="关闭离线语音包">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="offline-top">
+      <div class="offline-sum" id="offlineSummary">按课下载真人发音，离线也能点读</div>
+      <button class="offline-all" id="btnOfflineAll">全部下载</button>
+    </div>
+    <div class="offline-auto">
+      <div><div class="set-label">联网时自动下载</div><div class="set-desc">首次联网后台补齐全部语音，蜂窝流量可关</div></div>
+      <button class="switch" id="swAutoAudio" role="switch" aria-label="联网时自动下载语音"></button>
+    </div>
+    <div id="offlineList"></div>
+    <div class="sheet-note">按书分类 · 点书名展开 / 折叠<br>下载后离线也能点读发音</div>
   </div>
 </div>
 
@@ -1171,6 +1198,7 @@ function loadState(){
     last: s.last || null,
     updated: s.updated || 0,
     homeOpen: Array.isArray(s.homeOpen) ? s.homeOpen : null,
+    offlineOpen: Array.isArray(s.offlineOpen) ? s.offlineOpen : null,
     settings: mergeSettings({slow:false, auto:false, shuffle:false, rom:true, autoAudio:true, mode:"th-zh", theme:"auto", swipe:"know-left"}, s.settings)
   };
 }
@@ -1422,34 +1450,56 @@ function prefetchAllAudio(){
           const buf = new Uint8Array(await res.arrayBuffer());
           if(m.bytes && buf.length !== m.bytes) continue;
           await cache.put(m.url, new Response(buf, {headers: {"Content-Type": "application/json"}}));
-          if(document.body.classList.contains("sheet-open")) renderOffline();
+          if(document.body.classList.contains("offline-open")) renderOffline();
         }finally{ clearTimeout(tm); }
       }catch(e){}
     }
   })();
 }
 
-/* ---------------- 离线语音包下载管理（设置面板） ---------------- */
+/* ---------------- 离线语音包下载管理（独立面板，书→课两级折叠） ---------------- */
 const offlineBusy = {}, offlineProg = {}, offlineGot = {};
+/* 默认展开当前课所在的书（与首页一致），其余书折叠成一行摘要，书多也不冗长；选择持久化到 S.offlineOpen */
+let offlineBookOpen = new Set(Array.isArray(S.offlineOpen) ? S.offlineOpen : defaultOpenBooks());
 function fmtSize(b){ return b >= 1048576 ? (b/1048576).toFixed(1)+" MB" : Math.round(b/1024)+" KB"; }
+function bookOfLesson(title){ for(const B of BOOKS){ if(B.lessons.some(L=>L.title===title)) return B.title; } return null; }
+function offlineItemHtml(i, isCached){
+  const L = LESSONS[i], m = AUDIO_MANIFEST[L.title];
+  const busy = !!offlineBusy[L.title], pct = offlineProg[L.title]||0;
+  const state = busy ? ("下载中 "+pct+"%") : (isCached ? "已离线" : "未下载");
+  const btn = busy ? '<button class="ol-btn" disabled>下载中</button>'
+    : isCached ? '<button class="ol-btn ol-del" data-act="del" data-idx="'+i+'">删除</button>'
+    : '<button class="ol-btn" data-act="dl" data-idx="'+i+'">下载</button>';
+  const got = offlineGot[L.title]||0;
+  return '<div class="ol-item'+(busy?' busy':'')+'" data-idx="'+i+'">'
+    + '<div class="ol-info"><div class="ol-name">'+escHtml(L.title)+'</div>'
+    + '<div class="ol-meta">'+L.idxs.length+' 词 · '+fmtSize(m.bytes)+' · <span class="ol-state'+(isCached&&!busy?' ok':'')+'">'+state+'</span></div>'
+    + '<div class="ol-prog"><div class="ol-bar"><i style="width:'+pct+'%"></i></div><span class="ol-size">'+fmtSize(got)+' / '+fmtSize(m.bytes)+'</span></div></div>' + btn + '</div>';
+}
 async function renderOffline(){
   const list = $("offlineList"); if(!list) return;
-  let html = "", cachedBytes = 0, cachedCount = 0, total = 0;
+  const cached = {};
+  let cachedBytes = 0, cachedCount = 0, total = 0;
   for(let i=0;i<LESSONS.length;i++){
-    const L = LESSONS[i], m = AUDIO_MANIFEST[L.title]; if(!m) continue;
+    const m = AUDIO_MANIFEST[LESSONS[i].title]; if(!m) continue;
     total++;
-    const isCached = !!(await cacheGet(m.url));
-    if(isCached){ cachedBytes += m.bytes; cachedCount++; }
-    const busy = !!offlineBusy[L.title], pct = offlineProg[L.title]||0;
-    const state = busy ? ("下载中 "+pct+"%") : (isCached ? "已离线" : "未下载");
-    const btn = busy ? '<button class="ol-btn" disabled>下载中</button>'
-      : isCached ? '<button class="ol-btn ol-del" data-act="del" data-idx="'+i+'">删除</button>'
-      : '<button class="ol-btn" data-act="dl" data-idx="'+i+'">下载</button>';
-    const got = offlineGot[L.title]||0;
-    html += '<div class="ol-item'+(busy?' busy':'')+'" data-idx="'+i+'">'
-      + '<div class="ol-info"><div class="ol-name">'+escHtml(L.title)+'</div>'
-      + '<div class="ol-meta">'+L.idxs.length+' 词 · '+fmtSize(m.bytes)+' · <span class="ol-state'+(isCached&&!busy?' ok':'')+'">'+state+'</span></div>'
-      + '<div class="ol-prog"><div class="ol-bar"><i style="width:'+pct+'%"></i></div><span class="ol-size">'+fmtSize(got)+' / '+fmtSize(m.bytes)+'</span></div></div>' + btn + '</div>';
+    cached[i] = !!(await cacheGet(m.url));
+    if(cached[i]){ cachedBytes += m.bytes; cachedCount++; }
+  }
+  let html = "";
+  for(const B of BOOKS){
+    const ls = B.lessons.map(L=>({L, i:LESSONS.indexOf(L)})).filter(x=>AUDIO_MANIFEST[x.L.title]);
+    if(!ls.length) continue;
+    const open = offlineBookOpen.has(B.title);
+    const bCached = ls.filter(x=>cached[x.i]).length;
+    const allDone = bCached===ls.length;
+    html += '<div class="ol-book'+(open?' open':'')+'" data-book="'+escHtml(B.title)+'">'
+      + '<div class="ol-book-head" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'">'
+      + BOOK_SVG + '<div class="ol-book-title">'+escHtml(B.title)+'</div>'
+      + '<div class="ol-book-meta'+(allDone?' ok':'')+'">'+bCached+'/'+ls.length+' 课'+(allDone?' 已离线':'')+'</div>'
+      + CHEV_SVG + '</div>'
+      + (open ? '<div class="ol-book-lessons">'+ls.map(x=>offlineItemHtml(x.i, cached[x.i])).join("")+'</div>' : '')
+      + '</div>';
   }
   list.innerHTML = html;
   const sum = $("offlineSummary");
@@ -1476,7 +1526,10 @@ async function downloadLesson(i){
   const title = LESSONS[i].title, m = AUDIO_MANIFEST[title];
   if(!m || offlineBusy[title]) return;
   if(!navigator.onLine){ toast("当前离线，联网后再下载"); return; }
-  offlineBusy[title] = true; offlineProg[title] = 0; offlineGot[title] = 0; renderOffline();
+  const bt = bookOfLesson(title);
+  if(bt && !offlineBookOpen.has(bt)){ offlineBookOpen.add(bt); S.offlineOpen = [...offlineBookOpen]; save(); }
+  offlineBusy[title] = true; offlineProg[title] = 0; offlineGot[title] = 0;
+  await renderOffline(); /* 先等 busy 行渲染稳定再开始下载，避免异步重绘抹掉进度更新 */
   try{
     await fetchBundleProgress(m, (pct, got) => { offlineProg[title] = pct<0?0:pct; offlineGot[title] = got||0; updateOfflineRow(i); });
     toast("「"+title+"」语音已离线");
@@ -1491,6 +1544,14 @@ async function deleteLesson(i){
   renderOffline(); toast("已删除「"+title+"」离线语音");
 }
 $("offlineList").addEventListener("click", e=>{
+  const head = e.target.closest(".ol-book-head");
+  if(head){
+    const bk = head.closest(".ol-book").dataset.book;
+    if(offlineBookOpen.has(bk)) offlineBookOpen.delete(bk); else offlineBookOpen.add(bk);
+    S.offlineOpen = [...offlineBookOpen]; save();
+    renderOffline();
+    return;
+  }
   const b = e.target.closest(".ol-btn"); if(!b || b.disabled) return;
   const i = +b.dataset.idx;
   if(b.dataset.act === "dl") downloadLesson(i);
@@ -2073,11 +2134,14 @@ document.querySelectorAll("#tabbar button").forEach(b=>{
 /* ---------------- settings ---------------- */
 function openSheet(open){ document.body.classList.toggle("sheet-open", open); }
 function openAuth(open){ document.body.classList.toggle("auth-open", open); if(open) syncGhUI(); }
-$("btnSettings").addEventListener("click", ()=>{ syncSheet(); renderOffline(); openSheet(true); });
+function openOffline(open){ document.body.classList.toggle("offline-open", open); }
+$("btnSettings").addEventListener("click", ()=>{ syncSheet(); openSheet(true); });
 $("btnAuth").addEventListener("click", ()=>openAuth(true));
+$("btnOffline").addEventListener("click", ()=>{ $("swAutoAudio").classList.toggle("on", S.settings.autoAudio); renderOffline(); openOffline(true); });
+$("btnOfflineClose").addEventListener("click", ()=>openOffline(false));
 $("btnQuickExport").addEventListener("click", exportProgress);
 $("btnGhOpen").addEventListener("click", ()=>{ openSheet(false); openAuth(true); });
-$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); openSync(false); });
+$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); openSync(false); openOffline(false); });
 $("btnSheetClose").addEventListener("click", ()=>openSheet(false));
 $("btnAuthClose").addEventListener("click", ()=>openAuth(false));
 function syncSheet(){
@@ -2695,8 +2759,8 @@ function toast(msg){
   toastTimer = setTimeout(()=>t.classList.remove("show"), 2400);
 }
 document.addEventListener("keydown", e=>{
-  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open") || document.body.classList.contains("sync-open") || document.body.classList.contains("sponsor-open")){
-    if(e.key==="Escape"){ openSheet(false); openAuth(false); openSync(false); openSponsor(false); }
+  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open") || document.body.classList.contains("sync-open") || document.body.classList.contains("offline-open") || document.body.classList.contains("sponsor-open")){
+    if(e.key==="Escape"){ openSheet(false); openAuth(false); openSync(false); openOffline(false); openSponsor(false); }
     return;
   }
   if(document.body.dataset.view !== "study") return;
