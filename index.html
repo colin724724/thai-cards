@@ -2450,7 +2450,15 @@ if(GH) ghPull();
 if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", ()=>{ if(hadController) location.reload(); });
-  window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+  /* updateViaCache:'none'：Safari 可按 HTTP 头缓存 sw.js 达 24h，强制每次更新检查走网络，杜绝旧 SW 滞留 */
+  window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).catch(()=>{}); });
+  /* 主屏幕 App 挂起恢复不触发更新周期：回前台 / bfcache 恢复时主动检查更新 */
+  const checkUpdate = ()=>{
+    if(!navigator.serviceWorker.controller) return;
+    navigator.serviceWorker.getRegistration().then(r=>{ if(r) r.update().catch(()=>{}); }).catch(()=>{});
+  };
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
+  window.addEventListener("pageshow", e=>{ if(e.persisted) checkUpdate(); });
 }
 </script>
 </body>
