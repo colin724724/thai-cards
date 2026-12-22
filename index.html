@@ -146,10 +146,11 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* ---------- header ---------- */
 header{
   padding:calc(var(--safe-t) + 14px) 20px 8px;
-  display:flex;align-items:center;gap:8px;flex:none;
+  display:flex;align-items:center;gap:6px;flex:none;
 }
-.hdr-title{font-size:19px;font-weight:500;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-title{font-size:19px;font-weight:500;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .hdr-count{margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;flex:none;margin-right:4px}
+@media (max-width:375px){header{padding-left:16px;padding-right:16px}}
 .icon-btn{
   width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--ico-bg);color:var(--ico-ink);flex:none;
@@ -355,6 +356,14 @@ body[data-swipe="know-left"] .card.exit-no{transform:translateX(120%) rotate(14d
 .btn-primary{background:var(--btn-primary-bg);color:var(--btn-primary-ink)}
 .btn-ghost{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .btn-warn{background:var(--no-soft);color:var(--no-text)}
+.done-export{
+  height:44px;border-radius:999px;font-size:13.5px;font-weight:600;
+  color:var(--sub);background:transparent;border:1px dashed var(--line);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:background .15s,color .15s,transform .1s;
+}
+.done-export svg{width:15px;height:15px;flex:none}
+.done-export:active{background:var(--elev);color:var(--ink);transform:scale(.98)}
 
 /* ---------- lessons ---------- */
 .lesson-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px calc(20px + var(--safe-b))}
@@ -566,6 +575,9 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 .set-row:last-of-type{border-bottom:0}
 .set-label{font-size:15px;font-weight:600}
 .set-desc{font-size:12px;color:var(--sub);margin-top:2px}
+.label-sub{font-size:12px;font-weight:500;color:var(--sub);margin-left:2px}
+.backup-row .set-desc{line-height:1.6}
+.backup-row .set-desc b{color:var(--ink);font-weight:600}
 .switch{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .2s;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .switch.on{background:var(--lime)}
@@ -665,6 +677,9 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
   <header>
     <div class="hdr-title" id="hdrTitle"></div>
     <div class="hdr-count" id="hdrCount"></div>
+    <button class="icon-btn" id="btnQuickExport" aria-label="快速导出进度备份" title="导出进度备份">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
     <button class="icon-btn" id="btnAuth" aria-label="登录 / 云存档账户">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
     </button>
@@ -805,12 +820,12 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
   </div>
   <div class="set-row gh-row">
     <div class="gh-head">
-      <div><div class="set-label" id="cloudLabel">云存档</div><div class="set-desc" id="ghStatus">未登录 · 进度仅存本机</div></div>
+      <div><div class="set-label" id="cloudLabel">云存档<span class="label-sub">（支持 GitHub / Gitee）</span></div><div class="set-desc" id="ghStatus">可选 · 需自带账号；没账号用下方「同步码」即可</div></div>
       <div class="seg"><button id="btnGhOpen">登录</button><button id="btnGhSync" hidden>同步</button><button id="btnGhLogout" hidden>退出</button></div>
     </div>
   </div>
   <div class="set-row backup-row">
-    <div><div class="set-label">进度备份</div><div class="set-desc">导出文件，或复制「同步码」发微信，换机/清数据后恢复</div></div>
+    <div><div class="set-label">进度备份</div><div class="set-desc">导出/导入：存文件换机恢复<br><b>同步码</b>：免账号，复制发微信即可跨设备同步</div></div>
     <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button><button id="btnSync">同步码</button></div>
   </div>
   <button class="sheet-danger" id="btnReset">重置学习进度</button>
@@ -1348,12 +1363,14 @@ function showDone(allClear){
   const backLabel = isWrongCtx ? "返回生词本" : "返回首页";
   if(!allClear){ S.last = null; save(); }
   let html = '<div class="done-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>';
+  const exportBtn = '<button class="done-export" data-act="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>顺手导出本次备份</button>';
   if(allClear){
     html += '<div class="done-title">'+(isWrongCtx?"生词本已经清空":"今天都学完了")+'</div>'+
       '<div class="done-sub">'+(isWrongCtx?"太棒了，没有待复习的生词。":"没有到期需要复习的词。明天再来，或先学一遍全部。")+'</div>'+
       '<div class="done-btns">'+
         (isWrongCtx ? '<button class="btn btn-primary" data-act="tolesson">去课程学习</button>' : '<button class="btn btn-primary" data-act="all">再学一遍全部</button>')+
         '<button class="btn btn-ghost" data-act="'+backAct+'">'+backLabel+'</button>'+
+        exportBtn+
       '</div>';
   } else {
     html += '<div class="done-title">本轮完成</div>'+
@@ -1367,6 +1384,7 @@ function showDone(allClear){
         (wrongN ? '<button class="btn btn-warn" data-act="wrong">复习不认识的 '+wrongN+' 个</button>' : '')+
         '<button class="btn btn-primary" data-act="all">再学一遍全部</button>'+
         '<button class="btn btn-ghost" data-act="'+backAct+'">'+backLabel+'</button>'+
+        exportBtn+
       '</div>';
   }
   $("doneContent").innerHTML = html;
@@ -1379,6 +1397,7 @@ $("doneContent").addEventListener("click", e=>{
   if(act === "lessons") showView("home");
   else if(act === "tolesson") showView("home");
   else if(act === "wrongview") showView("wrong");
+  else if(act === "export") exportProgress();
   else startSession(act);
 });
 
@@ -1602,6 +1621,7 @@ function openSheet(open){ document.body.classList.toggle("sheet-open", open); }
 function openAuth(open){ document.body.classList.toggle("auth-open", open); if(open) syncGhUI(); }
 $("btnSettings").addEventListener("click", ()=>{ syncSheet(); openSheet(true); });
 $("btnAuth").addEventListener("click", ()=>openAuth(true));
+$("btnQuickExport").addEventListener("click", exportProgress);
 $("btnGhOpen").addEventListener("click", ()=>{ openSheet(false); openAuth(true); });
 $("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); openSync(false); });
 $("btnSheetClose").addEventListener("click", ()=>openSheet(false));
@@ -1676,7 +1696,7 @@ function exportProgress(){
   a.download = "thai-cards-progress-" + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-  toast("进度已导出，请妥善保存文件");
+  toast("已生成备份文件，请在系统弹窗保存或发微信");
 }
 function importProgressData(data){
   const clean = sanitizeEnvelope(data);
@@ -1987,7 +2007,7 @@ function syncAuthDot(){
 function setGhStatus(msg){
   const el = $("ghStatus");
   if(msg){ el.textContent = msg; }
-  else if(!GH){ el.textContent = "未登录 · 进度仅存本机"; }
+  else if(!GH){ el.textContent = "可选 · 需自带账号；没账号用下方「同步码」即可"; }
   else if(!navigator.onLine){ el.textContent = "@"+GH.login+" · 离线，联网后自动同步"; }
   else {
     const t = GH.updated ? new Date(GH.updated) : null;
@@ -2034,7 +2054,7 @@ function syncGhUI(){
   $("btnAuth").classList.toggle("on", logged);
   $("btnAuth").setAttribute("aria-label", logged ? "云存档账户 @"+GH.login : "登录 / 云存档账户");
   $("authTitle").textContent = logged ? ("云存档账户 · "+P.label) : ("登录 "+P.label);
-  $("cloudLabel").textContent = logged ? (P.label+" 云存档") : "云存档";
+  $("cloudLabel").innerHTML = logged ? escHtml(P.label+" 云存档") : '云存档<span class="label-sub">（支持 GitHub / Gitee）</span>';
   if(logged){
     $("authAvatar").textContent = GH.login.slice(0,1).toUpperCase();
     $("authLogin").textContent = "@"+GH.login;
