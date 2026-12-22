@@ -364,6 +364,8 @@ body[data-swipe="know-left"] .card.exit-no{transform:translateX(120%) rotate(14d
 }
 .done-export svg{width:15px;height:15px;flex:none}
 .done-export:active{background:var(--elev);color:var(--ink);transform:scale(.98)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .done-export{border-color:rgba(255,255,255,.18)}}
+:root[data-theme="dark"] .done-export{border-color:rgba(255,255,255,.18)}
 
 /* ---------- lessons ---------- */
 .lesson-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px calc(20px + var(--safe-b))}
@@ -825,7 +827,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     </div>
   </div>
   <div class="set-row backup-row">
-    <div><div class="set-label">进度备份</div><div class="set-desc">导出/导入：存文件换机恢复<br><b>同步码</b>：免账号，复制发微信即可跨设备同步</div></div>
+    <div><div class="set-label">进度备份</div><div class="set-desc">导出/导入：存文件换机恢复<br><b>同步码</b>：免账号，复制发微信</div></div>
     <div class="seg"><button id="btnExport">导出</button><button id="btnImport">导入</button><button id="btnSync">同步码</button></div>
   </div>
   <button class="sheet-danger" id="btnReset">重置学习进度</button>
