@@ -97,7 +97,7 @@ main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
 body[data-view="study"] #view-study{display:flex}
 body[data-view="done"] #view-done{display:flex}
-body[data-view="lessons"] #view-lessons{display:flex}
+body[data-view="home"] #view-home{display:flex}
 body[data-view="wrong"] #view-wrong{display:flex}
 body[data-view="list"] #view-list{display:flex}
 
@@ -301,6 +301,27 @@ body[data-view="list"] #view-list{display:flex}
   color:var(--sub);font-size:13px;line-height:1.7;
 }
 
+/* ---------- home ---------- */
+.home-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(20px + var(--safe-b))}
+#view-home .lesson-list{flex:none;overflow:visible;padding:0}
+.home-cover{position:relative;padding:20px 6px 16px}
+.home-cover::after{
+  content:"ก";position:absolute;right:2px;top:6px;font-family:var(--thai);
+  font-size:92px;line-height:1;color:var(--brand);opacity:.08;pointer-events:none;
+}
+.cover-th{font-family:var(--thai);font-size:30px;font-weight:500;line-height:1.8;color:var(--brand)}
+.cover-title{font-size:22px;font-weight:800;margin-top:2px}
+.cover-sub{font-size:12px;color:var(--sub);margin-top:4px}
+.resume-card{
+  background:var(--brand-soft);border-radius:18px;padding:14px 16px;margin-bottom:14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.resume-title{font-size:15px;font-weight:700;color:var(--brand-text)}
+.resume-sub{font-size:12px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.resume-btns{display:flex;gap:8px}
+.resume-btns .btn-primary{flex:1;height:44px}
+.resume-btns .btn-ghost{flex:none;height:44px}
+
 /* ---------- wrong / list ---------- */
 .wrong-head{flex:none;padding:4px 16px 12px}
 .btn-start{width:100%;height:52px;border-radius:16px;background:var(--brand);color:#fff;font-size:16px;font-weight:700}
@@ -321,8 +342,16 @@ body[data-view="list"] #view-list{display:flex}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .dot-master{background:var(--ok)} .dot-learning{background:var(--amber-fill)} .dot-new{background:var(--sub);opacity:.4}
 .list-rows{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(20px + var(--safe-b))}
-.group-hdr{font-size:13px;font-weight:700;color:var(--sub);padding:14px 4px 8px;position:sticky;top:0;z-index:2;background:var(--bg)}
-.group-hdr small{font-weight:400;margin-left:6px;opacity:.8}
+.group-hdr{
+  display:flex;align-items:center;gap:6px;cursor:pointer;
+  font-size:13px;font-weight:700;color:var(--sub);padding:14px 4px 8px;
+  position:sticky;top:0;z-index:2;background:var(--bg);
+}
+.group-hdr small{font-weight:400;margin-left:2px;opacity:.8}
+.grp-chev{width:14px;height:14px;flex:none;opacity:.7;transition:transform .15s ease}
+.group-hdr.open .grp-chev{transform:rotate(90deg)}
+.grp-count{margin-left:auto;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.group-rows{padding-top:2px}
 .row{
   display:flex;align-items:center;gap:12px;background:var(--card);
   border-radius:16px;padding:13px 16px;margin-bottom:9px;box-shadow:var(--shadow);
@@ -426,7 +455,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
 }
 </style>
 </head>
-<body data-view="study">
+<body data-view="home">
 <div id="app">
   <header>
     <div class="hdr-title" id="hdrTitle"></div>
@@ -466,7 +495,17 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
 
     <section class="view" id="view-done"><div id="doneContent" style="display:flex;flex-direction:column;align-items:center"></div></section>
 
-    <section class="view" id="view-lessons"><div class="lesson-list" id="lessonList"></div></section>
+    <section class="view" id="view-home">
+      <div class="home-scroll">
+        <div class="home-cover">
+          <div class="cover-th" lang="th">สวัสดี</div>
+          <div class="cover-title">泰语词卡</div>
+          <div class="cover-sub">新编基础泰语二 · 离线词卡 · 进度自动保存</div>
+        </div>
+        <div id="resumeBox"></div>
+        <div class="lesson-list" id="lessonList"></div>
+      </div>
+    </section>
 
     <section class="view" id="view-wrong">
       <div class="wrong-head" id="wrongHead"></div>
@@ -480,13 +519,13 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop{opacity:1;pointer-e
   </main>
 
   <nav id="tabbar">
+    <button data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      首页
+    </button>
     <button data-tab="study">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v14"/></svg>
       学习
-    </button>
-    <button data-tab="lessons">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      课程
     </button>
     <button data-tab="wrong">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
@@ -616,6 +655,7 @@ function loadState(){
   return {
     words: s.words || {},
     current: s.current || {type:"lesson", title:LESSONS[0].title},
+    last: s.last || null,
     updated: s.updated || 0,
     settings: Object.assign({slow:false, auto:false, shuffle:false, rom:true, mode:"th-zh", theme:"auto"}, s.settings||{})
   };
@@ -710,7 +750,7 @@ if("speechSynthesis" in window){
   speechSynthesis.getVoices();
   speechSynthesis.addEventListener?.("voiceschanged", ()=>speechSynthesis.getVoices());
 }
-document.addEventListener("visibilitychange", ()=>{ if(document.hidden) stopAll(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ stopAll(); save(true); } });
 
 /* ---------------- session ---------------- */
 let session = null, animating = false, revealed = false;
@@ -782,6 +822,7 @@ function renderCard(){
     box.style.display = "none";
     box.innerHTML = "";
   }
+  rememberPos();
   fitThai();
   $("hdrCount").textContent = (session.pos+1)+" / "+session.total;
   $("progressBar").style.width = (session.pos/session.total*100)+"%";
@@ -906,21 +947,21 @@ $("btnNo").addEventListener("click", ()=>rate(false));
 $("btnOk").addEventListener("click", ()=>rate(true));
 
 /* ---------------- views ---------------- */
-const TAB_OF = {study:"study", done:"study", lessons:"lessons", wrong:"wrong", list:"list"};
+const TAB_OF = {study:"study", done:"study", home:"home", wrong:"wrong", list:"list"};
 function showView(v){
   document.body.dataset.view = v;
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab === TAB_OF[v]));
   $("hdrTitle").textContent =
-    v==="lessons" ? "课程" :
+    v==="home" ? "泰语词卡" :
     v==="wrong" ? "生词本" :
     v==="list" ? "词表" : contextName();
   if(v==="wrong") $("hdrCount").textContent = wrongIdx().length+" 词";
   else if(v==="list") $("hdrCount").textContent = WORDS.length+" 词";
-  else if(v==="lessons") $("hdrCount").textContent = LESSONS.length+" 课";
+  else if(v==="home") $("hdrCount").textContent = WORDS.length+" 词 · "+LESSONS.length+" 课";
   else if(session) $("hdrCount").textContent = (session.pos+1)+" / "+session.total;
-  if(v==="lessons") renderLessons();
+  if(v==="home"){ $("progressBar").style.width = "0"; renderHome(); }
   if(v==="wrong") renderWrong();
-  if(v==="list") renderList();
+  if(v==="list"){ listOpen.clear(); renderList(); }
 }
 function showDone(allClear){
   showView("done");
@@ -928,8 +969,9 @@ function showDone(allClear){
   const mins = session ? Math.max(1, Math.round((Date.now()-session.start)/60000)) : 0;
   const wrongN = session ? session.wrong.size : 0;
   const isWrongCtx = S.current.type === "wrong";
-  const backAct = isWrongCtx ? "wrongview" : "lessons";
-  const backLabel = isWrongCtx ? "返回生词本" : "返回课程";
+  const backAct = isWrongCtx ? "wrongview" : "home";
+  const backLabel = isWrongCtx ? "返回生词本" : "返回首页";
+  if(!allClear){ S.last = null; save(); }
   let html = '<div class="done-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>';
   if(allClear){
     html += '<div class="done-title">'+(isWrongCtx?"生词本已经清空":"今天都学完了")+'</div>'+
@@ -959,11 +1001,53 @@ $("doneContent").addEventListener("click", e=>{
   const b = e.target.closest("[data-act]");
   if(!b) return;
   const act = b.dataset.act;
-  if(act === "lessons") showView("lessons");
-  else if(act === "tolesson") showView("lessons");
+  if(act === "lessons") showView("home");
+  else if(act === "tolesson") showView("home");
   else if(act === "wrongview") showView("wrong");
   else startSession(act);
 });
+
+/* ---------------- home / resume ---------------- */
+function resumable(){
+  const l = S.last;
+  return l && l.type==="lesson" && Array.isArray(l.queue) && l.pos < l.queue.length ? l : null;
+}
+function rememberPos(){
+  if(!session || S.current.type!=="lesson") return;
+  S.last = {type:"lesson", title:S.current.title, queue:session.queue, pos:session.pos,
+    total:session.total, ok:session.ok, no:session.no, wrong:[...session.wrong]};
+}
+function resumeSession(){
+  const l = resumable();
+  if(!l){ startSession(); return; }
+  S.current = {type:"lesson", title:l.title};
+  session = {queue:[...l.queue], total:l.queue.length, pos:l.pos, ok:l.ok||0, no:l.no||0,
+    wrong:new Set(l.wrong||[]), start:Date.now()};
+  save();
+  showView("study");
+  renderCard();
+  toast("从上次第 "+(l.pos+1)+" 张继续");
+}
+function renderHome(){
+  const r = $("resumeBox");
+  const l = resumable();
+  if(l){
+    r.innerHTML = '<div class="resume-card">'+
+      '<div><div class="resume-title">继续上次 · '+escHtml(l.title)+'</div>'+
+      '<div class="resume-sub">上次到第 '+(l.pos+1)+' / '+l.total+' 张</div></div>'+
+      '<div class="resume-btns"><button class="btn btn-primary" id="btnResume">继续学习</button>'+
+      '<button class="btn btn-ghost" id="btnFresh">从头开始</button></div></div>';
+    $("btnResume").addEventListener("click", resumeSession);
+    $("btnFresh").addEventListener("click", ()=>{ S.current={type:"lesson",title:l.title}; S.last=null; save(); startSession(); });
+  } else {
+    const title = (S.current.type==="lesson" && S.current.title) || LESSONS[0].title;
+    r.innerHTML = '<div class="resume-card">'+
+      '<div><div class="resume-title">开始学习</div><div class="resume-sub">'+escHtml(title)+' · 到期复习 + 新词</div></div>'+
+      '<div class="resume-btns"><button class="btn btn-primary" id="btnResume">开始</button></div></div>';
+    $("btnResume").addEventListener("click", ()=>{ S.current={type:"lesson",title}; save(); startSession(); });
+  }
+  renderLessons();
+}
 
 /* ---------------- lessons view ---------------- */
 function renderLessons(){
@@ -989,9 +1073,11 @@ function renderLessons(){
 $("lessonList").addEventListener("click", e=>{
   const c = e.target.closest(".lesson-card");
   if(!c) return;
-  S.current = {type:"lesson", title:c.dataset.lesson};
-  save();
-  startSession();
+  const title = c.dataset.lesson;
+  S.current = {type:"lesson", title};
+  const l = resumable();
+  if(l && l.title === title){ save(); resumeSession(); }
+  else { S.last = null; save(); startSession(); }
 });
 
 /* ---------------- wrong view ---------------- */
@@ -1037,11 +1123,25 @@ function renderList(){
     '<span><span class="dot dot-master"></span>已掌握 <b>'+master+'</b></span>'+
     '<span><span class="dot dot-learning"></span>学习中 <b>'+learning+'</b></span>'+
     '<span><span class="dot dot-new"></span>新词 <b>'+fresh+'</b></span>';
-  $("listRows").innerHTML = LESSONS.map(L=>
-    '<div class="group-hdr">'+L.title+'<small>'+L.book+'</small></div>'+
-    L.idxs.map(i=>rowHtml(WORDS[i], false)).join("")
-  ).join("");
+  $("listRows").innerHTML = LESSONS.map(L=>{
+    const open = listOpen.has(L.title);
+    const master = L.idxs.filter(i=>statusOf(WORDS[i].th)==="master").length;
+    return '<div class="group-hdr'+(open?' open':'')+'" data-lesson="'+L.title+'">'+
+      '<svg class="grp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'+
+      '<span>'+L.title+'</span><small>'+L.book+'</small>'+
+      '<span class="grp-count">已掌握 '+master+'/'+L.idxs.length+'</span>'+
+    '</div>'+
+    (open ? '<div class="group-rows">'+L.idxs.map(i=>rowHtml(WORDS[i], false)).join("")+'</div>' : '');
+  }).join("");
 }
+let listOpen = new Set();
+$("listRows").addEventListener("click", e=>{
+  const h = e.target.closest(".group-hdr");
+  if(!h) return;
+  const t = h.dataset.lesson;
+  if(listOpen.has(t)) listOpen.delete(t); else listOpen.add(t);
+  renderList();
+});
 function bindRowPlay(containerId){
   $(containerId).addEventListener("click", e=>{
     const row = e.target.closest(".row");
@@ -1059,6 +1159,7 @@ document.querySelectorAll("#tabbar button").forEach(b=>{
     const tab = b.dataset.tab;
     if(tab === "study"){
       if(session && session.pos < session.queue.length) showView("study");
+      else if(resumable()) resumeSession();
       else startSession();
     } else showView(tab);
   });
@@ -1113,10 +1214,10 @@ $("segMode").addEventListener("click", e=>{
 });
 $("btnReset").addEventListener("click", ()=>{
   if(!confirm("确定清空全部学习进度？此操作不可恢复。")) return;
-  S.words = {}; save(); openSheet(false);
+  S.words = {}; S.last = null; save(); openSheet(false);
   updateBadge();
   toast("进度已重置");
-  startSession();
+  refreshAfterData();
 });
 
 /* ---------------- 进度备份 / 恢复 ---------------- */
@@ -1135,7 +1236,8 @@ function importProgressData(data){
   S.words = data.words;
   if(data.current && data.current.type) S.current = data.current;
   if(data.settings) Object.assign(S.settings, data.settings);
-  save(); applyTheme(); updateBadge(); startSession();
+  S.last = data.last || null;
+  save(); applyTheme(); updateBadge(); refreshAfterData();
   return true;
 }
 $("btnExport").addEventListener("click", exportProgress);
@@ -1175,7 +1277,14 @@ async function ghApi(method, path, body){
   if(!r.ok) throw Object.assign(new Error("github "+r.status), {status:r.status});
   return r.status === 204 ? null : r.json();
 }
-function envelope(){ return {v:2, updated:S.updated||0, words:S.words, current:S.current, settings:S.settings}; }
+function envelope(){ return {v:2, updated:S.updated||0, words:S.words, current:S.current, settings:S.settings, last:S.last||null}; }
+function refreshAfterData(){
+  const v = document.body.dataset.view;
+  if(v==="home") renderHome();
+  else if(v==="study"){ if(session) renderCard(); else showView("home"); }
+  else if(v==="done") showView("home");
+  else showView(v);
+}
 function setGhStatus(msg){
   const el = $("ghStatus");
   if(!GH){ el.textContent = "未登录 · 进度仅存本机"; }
@@ -1240,8 +1349,9 @@ async function ghPull(){
       S.words = data.words;
       if(data.current && data.current.type) S.current = data.current;
       if(data.settings) Object.assign(S.settings, data.settings);
+      S.last = data.last || null;
       S.updated = data.updated;
-      save(true); applyTheme(); updateBadge(); startSession();
+      save(true); applyTheme(); updateBadge(); refreshAfterData();
       toast("已恢复云存档");
     }
     GH.updated = Math.max(GH.updated||0, S.updated||0); ghSave(); setGhStatus();
@@ -1301,6 +1411,7 @@ $("btnGhLogout").addEventListener("click", doGhLogout);
 $("btnGhLogout2").addEventListener("click", doGhLogout);
 window.addEventListener("online", ()=>{ if(GH){ ghPull().then(()=>{ if((S.updated||0) > (GH.updated||0)) ghPush(); }); } });
 window.addEventListener("beforeunload", ()=>{
+  save(true);
   if(GH && navigator.onLine && (S.updated||0) > (GH.updated||0)){
     try{
       fetch("https://api.github.com/gists/"+GH.gistId, {
@@ -1335,7 +1446,7 @@ window.addEventListener("resize", fitThai);
 
 applyTheme();
 updateBadge();
-startSession();
+showView("home");
 syncGhUI();
 if(GH) ghPull();
 
