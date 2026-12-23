@@ -1499,11 +1499,14 @@ function ensureLessonAudio(title, withPill){
   const p = (async () => {
     try{
       const hit = await cacheGet(m.url);
+      let staleData = null; /* 合法旧包（字节不符）：保留缓存不驱逐，弱网/假在线重取失败时兜底出声 */
       if(hit){
+        let valid = false;
         try{
           const buf = await hit.arrayBuffer();
           const data = JSON.parse(new TextDecoder("utf-8").decode(buf));
           if(isValidBundle(data)){
+            valid = true;
             if(!m.bytes || buf.byteLength === m.bytes){
               Object.assign(AUDIO_MAP, data); audioLoaded[title] = true;
               if(withPill && inStudy()) pillOk("✓ 本课语音已离线就绪");
@@ -1514,19 +1517,34 @@ function ensureLessonAudio(title, withPill){
               Object.assign(AUDIO_MAP, data);
               return true;
             }
-            /* 联网但字节数与清单不符：旧包驱逐，走网络重取 */
+            staleData = data; /* 联网但字节不符：记合法旧包，待新包拉取成功后由 fetchBundleProgress 原子覆盖缓存 */
           }
         }catch(e){}
-        await cacheEvict(m.url); /* 损坏/截断/过期缓存驱逐，回退网络重取 */
+        if(!valid) await cacheEvict(m.url); /* 仅损坏/截断/非法 JSON 立即驱逐；合法旧包保留兜底，防弱网失败清空离线语音 */
       }
       if(!navigator.onLine){ if(withPill && inStudy()) pillShow('<span>当前离线 · 联网后自动加载语音</span>'); return false; }
       if(withPill && inStudy()) pillShow('<span>加载本课语音 <b id="apPct">…</b></span><span class="ap-bar"><i id="apBar"></i></span>');
-      const data = await fetchBundleProgress(m, pct => {
-        if(!withPill || !inStudy()) return;
-        const t = $("apPct"), b = $("apBar"), pill = $("audioPill");
-        if(pct < 0){ if(t) t.textContent = "…"; if(pill) pill.classList.add("indet"); }
-        else { if(t) t.textContent = pct + "%"; if(b) b.style.width = pct + "%"; if(pill) pill.classList.remove("indet"); }
-      });
+      let data;
+      try{
+        data = await fetchBundleProgress(m, pct => {
+          if(!withPill || !inStudy()) return;
+          const t = $("apPct"), b = $("apBar"), pill = $("audioPill");
+          if(pct < 0){ if(t) t.textContent = "…"; if(pill) pill.classList.add("indet"); }
+          else { if(t) t.textContent = pct + "%"; if(b) b.style.width = pct + "%"; if(pill) pill.classList.remove("indet"); }
+        });
+      }catch(fetchErr){
+        if(staleData){
+          /* 弱网/假在线重取失败：合法旧包仍在缓存，用它兜底出声（不标 loaded），联网后自动重取新版 */
+          Object.assign(AUDIO_MAP, staleData);
+          if(withPill && inStudy()){
+            pillShow('<span>语音更新失败 · 已用旧版离线包，点此重试</span>', "err");
+            const pill = $("audioPill");
+            if(pill) pill.onclick = () => { pill.onclick = null; ensureLessonAudio(title, true); };
+          }
+          return true;
+        }
+        throw fetchErr; /* 无旧包可兜底 → 外层 catch 显示重试 */
+      }
       Object.assign(AUDIO_MAP, data); audioLoaded[title] = true;
       if(withPill && inStudy()) pillOk("✓ 本课语音已离线就绪");
       return true;
