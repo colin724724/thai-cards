@@ -736,7 +736,7 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 
 /* ---------- settings sheet ---------- */
 #sheetBackdrop{position:fixed;inset:0;background:rgba(10,14,22,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
-#sheet,#authSheet,#syncSheet,#offlineSheet{
+#sheet,#authSheet,#syncSheet,#offlineSheet,#a2hsSheet{
   position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
   border-radius:28px 28px 0 0;padding:0;
   transform:translateY(105%);transition:transform .3s cubic-bezier(.3,.7,.3,1);
@@ -747,13 +747,15 @@ body.sheet-open #sheet{transform:none}
 body.auth-open #authSheet{transform:none}
 body.sync-open #syncSheet{transform:none}
 body.offline-open #offlineSheet{transform:none}
-body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #sheetBackdrop,body.offline-open #sheetBackdrop{opacity:1;pointer-events:auto}
+body.a2hs-open #a2hsSheet{transform:none}
+body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #sheetBackdrop,body.offline-open #sheetBackdrop,body.a2hs-open #sheetBackdrop{opacity:1;pointer-events:auto}
 @media (min-width:521px){
-  #sheet,#authSheet,#syncSheet,#offlineSheet{left:50%;right:auto;width:430px;transform:translate(-50%,105%)}
+  #sheet,#authSheet,#syncSheet,#offlineSheet,#a2hsSheet{left:50%;right:auto;width:430px;transform:translate(-50%,105%)}
   body.sheet-open #sheet{transform:translate(-50%,0)}
   body.auth-open #authSheet{transform:translate(-50%,0)}
   body.sync-open #syncSheet{transform:translate(-50%,0)}
   body.offline-open #offlineSheet{transform:translate(-50%,0)}
+  body.a2hs-open #a2hsSheet{transform:translate(-50%,0)}
 }
 .sheet-head{
   flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;
@@ -767,7 +769,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 /* 分享按钮：多巴胺渐变 CTA，置于设置最前；浅底白字，深底亮渐变改深墨字保对比 */
 .share-btn{
   width:100%;display:flex;align-items:center;gap:12px;text-align:left;
-  padding:13px 16px;margin:6px 0 14px;border-radius:16px;
+  padding:13px 16px;margin:6px 0 10px;border-radius:16px;
   background-image:var(--ad-grad);color:#fff;
   box-shadow:0 6px 18px rgba(10,133,121,.28);transition:transform .12s;
 }
@@ -783,6 +785,81 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .share-ico{background:rgba(28,36,6,.14)}}
 :root[data-theme="dark"] .share-btn{color:var(--lime-ink);box-shadow:0 6px 18px rgba(200,241,53,.18)}
 :root[data-theme="dark"] .share-ico{background:rgba(28,36,6,.14)}
+/* ---------- 保存到桌面 App（微信内引导：D 横幅 / C 入口 / B 步骤卡 / E 复制兜底） ---------- */
+/* D 顶部轻横幅：仅微信内首页，低饱和多巴胺淡底垫不透明 bg 防 sticky 透底打架；常驻可关 */
+#a2hsBanner{
+  position:sticky;top:4px;z-index:6;display:flex;align-items:center;gap:9px;
+  margin:4px 0 8px;padding:8px 10px;border-radius:14px;
+  background-color:var(--bg);
+  background-image:linear-gradient(100deg,rgba(63,142,22,.11) 0%,rgba(10,133,121,.08) 52%,rgba(36,94,224,.11) 100%);
+  border:1px solid rgba(10,133,121,.22);
+  box-shadow:0 4px 14px -10px rgba(23,23,21,.16);
+}
+#a2hsBanner[hidden]{display:none}
+.a2hs-dot{width:8px;height:8px;border-radius:50%;background-image:var(--ad-grad);flex:none}
+.a2hs-b-txt{flex:1;min-width:0;font-size:12px;line-height:1.45;color:var(--ink)}
+.a2hs-b-txt b{font-weight:700}
+.a2hs-b-go{flex:none;height:32px;padding:0 13px;border-radius:999px;background-image:var(--ad-grad);color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;position:relative}
+.a2hs-b-go::after{content:"";position:absolute;inset:-6px -2px}
+.a2hs-b-x{flex:none;width:32px;height:32px;border-radius:50%;color:var(--sub);font-size:14px;display:flex;align-items:center;justify-content:center;position:relative}
+.a2hs-b-x::after{content:"";position:absolute;inset:-6px -2px}
+.a2hs-b-x:active{background:var(--elev)}
+/* C 设置内独立入口：与「分享给朋友」职责分离，低饱和淡底区别于分享主 CTA */
+.a2hs-btn{
+  width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+  padding:12px 16px;margin:0 0 14px;border-radius:16px;
+  background:linear-gradient(100deg,rgba(63,142,22,.11),rgba(36,94,224,.11));
+  border:1px solid rgba(10,133,121,.22);color:var(--ink);transition:transform .12s;
+}
+.a2hs-btn:active{transform:scale(.98)}
+.a2hs-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.a2hs-btn[hidden]{display:none}
+.a2hs-btn .share-ico{background:rgba(10,133,121,.14);color:var(--brand-text)}
+.a2hs-btn .share-txt b{font-size:14.5px}
+.a2hs-btn .share-arrow{color:var(--sub)}
+/* B 底部步骤卡内容 */
+.a2hs-dir{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:10px 0 12px;padding:9px 12px;border-radius:12px;background:var(--lime);color:var(--lime-ink);font-size:12.5px;font-weight:600}
+.a2hs-dir[hidden]{display:none}
+.a2hs-dir svg{width:16px;height:16px;flex:none}
+.a2hs-lead{font-size:12.5px;color:var(--sub);line-height:1.6;margin:0 0 12px}
+.a2hs-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.a2hs-step{display:flex;align-items:center;gap:10px;background:var(--elev);border:1px solid var(--line);border-radius:16px;padding:11px 13px}
+.a2hs-num{width:24px;height:24px;border-radius:50%;background-image:var(--ad-grad);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.a2hs-step-txt{flex:1;min-width:0;font-size:13px;line-height:1.55;color:var(--ink)}
+.a2hs-step-txt b{font-weight:700}
+.a2hs-step-txt small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px;line-height:1.5}
+.a2hs-ico{width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--brand-text);display:flex;align-items:center;justify-content:center;flex:none}
+.a2hs-ico svg{width:18px;height:18px}
+.a2hs-url{background:var(--elev);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text;margin-bottom:10px}
+.a2hs-install{width:100%;height:48px;border-radius:999px;background-image:var(--ad-grad);color:#fff;font-size:14.5px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:7px}
+.a2hs-install[hidden]{display:none}
+.a2hs-install:active{transform:scale(.98)}
+.a2hs-install svg,.a2hs-copy svg{width:17px;height:17px;flex:none}
+.a2hs-copy{width:100%;height:46px;border-radius:999px;background:var(--elev);border:1px solid var(--line);color:var(--ink);font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.a2hs-copy:active{background:var(--line)}
+/* BIP 隐藏时（微信/iOS）自动把「复制网址」升为多巴胺主 CTA；BIP 显示时退居次级灰胶囊 */
+#btnA2hsInstall[hidden] ~ .a2hs-copy{background-image:var(--ad-grad);border-color:transparent;color:#fff;font-weight:700;box-shadow:0 8px 20px -10px rgba(10,133,121,.45)}
+.a2hs-continue{width:100%;height:44px;border-radius:999px;background:transparent;color:var(--sub);font-size:13px;margin-top:8px}
+.a2hs-continue:active{background:var(--elev)}
+.a2hs-b-go:focus-visible,.a2hs-b-x:focus-visible,.a2hs-install:focus-visible,.a2hs-copy:focus-visible,.a2hs-continue:focus-visible,.a2hs-url:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* 深色：亮渐变 CTA 改深墨字保对比；淡底改青柠/天蓝低饱和；横幅保留不透明 bg 遮罩 */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #a2hsBanner{background-image:linear-gradient(100deg,rgba(200,241,53,.14),rgba(56,189,248,.14));border-color:rgba(200,241,53,.26)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a2hs-btn{background:linear-gradient(100deg,rgba(200,241,53,.14),rgba(56,189,248,.14));border-color:rgba(200,241,53,.26)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a2hs-btn .share-ico{background:rgba(200,241,53,.16);color:var(--lime)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a2hs-b-go{color:var(--lime-ink)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a2hs-num{color:var(--lime-ink)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a2hs-install{color:var(--lime-ink)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a2hs-ico{background:rgba(200,241,53,.10);border-color:rgba(200,241,53,.22);color:var(--lime)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #btnA2hsInstall[hidden] ~ .a2hs-copy{color:var(--lime-ink);box-shadow:0 8px 20px -10px rgba(200,241,53,.22)}}
+:root[data-theme="dark"] #a2hsBanner{background-image:linear-gradient(100deg,rgba(200,241,53,.14),rgba(56,189,248,.14));border-color:rgba(200,241,53,.26)}
+:root[data-theme="dark"] .a2hs-btn{background:linear-gradient(100deg,rgba(200,241,53,.14),rgba(56,189,248,.14));border-color:rgba(200,241,53,.26)}
+:root[data-theme="dark"] .a2hs-btn .share-ico{background:rgba(200,241,53,.16);color:var(--lime)}
+:root[data-theme="dark"] .a2hs-b-go{color:var(--lime-ink)}
+:root[data-theme="dark"] .a2hs-num{color:var(--lime-ink)}
+:root[data-theme="dark"] .a2hs-install{color:var(--lime-ink)}
+:root[data-theme="dark"] .a2hs-ico{background:rgba(200,241,53,.10);border-color:rgba(200,241,53,.22);color:var(--lime)}
+:root[data-theme="dark"] #btnA2hsInstall[hidden] ~ .a2hs-copy{color:var(--lime-ink);box-shadow:0 8px 20px -10px rgba(200,241,53,.22)}
+@media (prefers-reduced-motion: reduce){#a2hsBanner,.a2hs-btn,.a2hs-install{transition:none}}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
 .set-row>div:first-child{flex:1;min-width:0}
 .set-row:last-of-type{border-bottom:0}
@@ -990,6 +1067,12 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 
     <section class="view" id="view-home">
       <div class="home-scroll">
+        <div id="a2hsBanner" hidden role="region" aria-label="保存到桌面提示">
+          <span class="a2hs-dot" aria-hidden="true"></span>
+          <span class="a2hs-b-txt">用浏览器打开，可<b>保存到桌面</b>离线背</span>
+          <button class="a2hs-b-go" type="button">怎么做 ›</button>
+          <button class="a2hs-b-x" type="button" aria-label="关闭提示">✕</button>
+        </div>
         <div class="home-cover">
           <div>
             <div class="cover-th ad" lang="th">แฟลชการ์ด<wbr>ภาษาไทย</div>
@@ -1009,7 +1092,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
         </div>
         <div id="resumeBox"></div>
         <div class="lesson-list" id="lessonList"></div>
-        <div class="ver-line">@2026 V0.95 · 仅供个人学习使用</div>
+        <div class="ver-line">@2026 V0.96 · 仅供个人学习使用</div>
         <div class="ver-sub">作者邮箱 <a href="mailto:colin724@gmail.com">colin724@gmail.com</a><br>如喜欢本程序及网站，可在设置中打赏作者</div>
       </div>
     </section>
@@ -1057,6 +1140,11 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
   <button class="share-btn" id="btnShare" type="button" aria-label="分享这个应用">
     <span class="share-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>
     <span class="share-txt"><b>分享这个应用</b><small>把网址发到微信、聊天或别的应用</small></span>
+    <svg class="share-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+  <button class="a2hs-btn" id="btnA2hs" type="button" aria-label="保存到桌面 App" hidden>
+    <span class="share-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span>
+    <span class="share-txt"><b>保存到桌面 App</b><small id="a2hsEntrySub">需用浏览器打开</small></span>
     <svg class="share-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
   </button>
   <div class="set-row">
@@ -1121,7 +1209,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     <div class="sponsor-cap">喜欢这个小网站？赞赏一杯，鼓励作者继续更新</div>
     <div class="sponsor-hint">点按放大 · 微信内长按识别</div>
   </div>
-  <div class="ver-line ver-sheet">@2026 V0.95 · 仅供个人学习使用</div>
+  <div class="ver-line ver-sheet">@2026 V0.96 · 仅供个人学习使用</div>
   <div class="ver-sub">作者邮箱 <a href="mailto:colin724@gmail.com">colin724@gmail.com</a><br>如喜欢本程序及网站，可在设置中打赏作者</div>
   </div>
 </div>
@@ -1143,6 +1231,33 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     </div>
     <div id="offlineList"></div>
     <div class="sheet-note">按书分类 · 点书名展开 / 折叠<br>下载后离线也能点读发音</div>
+  </div>
+</div>
+
+<div id="a2hsSheet" role="dialog" aria-modal="true" aria-labelledby="a2hsTitle">
+  <div class="sheet-head">
+    <div class="sheet-grip"></div>
+    <div class="sheet-title" id="a2hsTitle">保存到桌面 App</div>
+    <button class="sheet-close" id="btnA2hsClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="a2hs-dir" id="a2hsDir" hidden>
+      <span>点微信右上角「···」开始</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+    </div>
+    <p class="a2hs-lead" id="a2hsLead"></p>
+    <button class="a2hs-install" id="btnA2hsInstall" type="button" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      一键安装到桌面
+    </button>
+    <div class="a2hs-steps" id="a2hsSteps"></div>
+    <div class="a2hs-url" id="a2hsUrl" tabindex="0"></div>
+    <button class="a2hs-copy" id="btnA2hsCopy" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      复制网址
+    </button>
+    <button class="a2hs-continue" id="btnA2hsContinue" type="button">继续浏览，不保存</button>
+    <div class="sheet-note">菜单里找不到「在浏览器打开」？复制网址到 Safari/浏览器粘贴即可<br>保存到桌面后离线也能背单词</div>
   </div>
 </div>
 
@@ -2172,7 +2287,7 @@ function showView(v){
   else if(v==="list") $("hdrCount").textContent = WORDS.length+" 词";
   else if(v==="home") $("hdrCount").textContent = WORDS.length+" 词 · "+LESSONS.length+" 课";
   else if(session) $("hdrCount").textContent = (session.pos+1)+" / "+session.total;
-  if(v==="home"){ $("progressBar").style.width = "0"; renderHome(); }
+  if(v==="home"){ $("progressBar").style.width = "0"; renderHome(); refreshA2hs(); }
   if(v==="wrong") renderWrong();
   if(v==="list"){ listOpen.clear(); listBookOpen.clear(); renderList(); }
 }
@@ -2484,7 +2599,7 @@ $("btnOffline").addEventListener("click", ()=>{ $("swAutoAudio").classList.toggl
 $("btnOfflineClose").addEventListener("click", ()=>openOffline(false));
 $("btnQuickExport").addEventListener("click", exportProgress);
 $("btnGhOpen").addEventListener("click", ()=>{ openSheet(false); openAuth(true); });
-$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); openSync(false); openOffline(false); });
+$("sheetBackdrop").addEventListener("click", ()=>{ openSheet(false); openAuth(false); openSync(false); openOffline(false); openA2hs(false); });
 $("btnSheetClose").addEventListener("click", ()=>openSheet(false));
 $("btnAuthClose").addEventListener("click", ()=>openAuth(false));
 function syncSheet(){
@@ -3101,6 +3216,169 @@ $("btnOpenWx").addEventListener("click", ()=>{
   toast("若未跳转，请手动打开微信「扫一扫」");
 });
 
+/* ---------------- 保存到桌面 App（微信内引导） ----------------
+   职责分离：分享按钮永远=发给朋友；本模块是独立「保存到桌面」入口。
+   判定单一事实源 detectInstallEnv()，启动即得、纯函数、宁漏勿误（拿不准当普通浏览器）。
+   退避状态存独立键 thaiCards.a2hsDismiss，绝不进云存档 envelope()，不触碰任何令牌。 */
+let deferredPrompt = null;
+let a2hsInstalled = false;
+let a2hsSource = "banner";
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferredPrompt = e; refreshA2hs(); });
+window.addEventListener("appinstalled", ()=>{ a2hsInstalled = true; deferredPrompt = null; openA2hs(false); refreshA2hs(); toast("已安装到桌面，可从桌面图标打开"); });
+function detectInstallEnv(){
+  const ua = navigator.userAgent || "";
+  const standalone = navigator.standalone === true ||
+    (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches));
+  if(standalone || a2hsInstalled) return {env:"INSTALLED", ios:false, android:false, desktop:false};
+  if(location.protocol === "file:") return {env:"LOCAL_FILE", ios:false, android:false, desktop:false};
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android|OpenHarmony|HarmonyOS/i.test(ua);
+  const isDesktopInapp = /WindowsWechat|MacWechat/i.test(ua) || (!isIOS && !isAndroid);
+  if(/wxwork/i.test(ua)) return {env:"INAPP_WECOM", ios:isIOS, android:isAndroid, desktop:isDesktopInapp};
+  if(/MicroMessenger/i.test(ua)) return {env:"INAPP_WECHAT", ios:isIOS, android:isAndroid, desktop:isDesktopInapp};
+  if(/\bQQ\/|MQQBrowser\/.*QQ/i.test(ua)) return {env:"INAPP_QQ", ios:isIOS, android:isAndroid, desktop:isDesktopInapp};
+  if(/Weibo|BytedanceWebview|Douyin|XiaoHongShu|DingTalk|Feishu|Lark/i.test(ua)) return {env:"INAPP_OTHER", ios:isIOS, android:isAndroid, desktop:isDesktopInapp};
+  if(isIOS){
+    const realSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA|Quark|UCBrowser|baiduboxapp|MQQBrowser|SogouMobileBrowser|baidubrowser|YaBrowser|Focus/i.test(ua);
+    return {env: realSafari ? "IOS_SAFARI" : "IOS_OTHER", ios:true, android:false, desktop:false};
+  }
+  if(isAndroid) return {env: deferredPrompt ? "ANDROID_BIP" : "ANDROID_MANUAL", ios:false, android:true, desktop:false};
+  return {env: deferredPrompt ? "DESKTOP_BIP" : "DESKTOP_OTHER", ios:false, android:false, desktop:true};
+}
+const A2HS_KEY = "thaiCards.a2hsDismiss";
+function a2hsDismissState(){ try{ return JSON.parse(localStorage.getItem(A2HS_KEY)) || {}; }catch(e){ return {}; } }
+function a2hsDismissed(){
+  const d = a2hsDismissState(), now = Date.now();
+  /* 时钟回退防护：until 仅在「未来且不超过31天」内有效，防异常超前时间戳把横幅永久锁死 */
+  return d.permanent === true || (typeof d.until === "number" && d.until > now && d.until - now <= 31*86400000);
+}
+function a2hsRecordDismiss(){
+  const d = a2hsDismissState(), count = (d.count||0) + 1;
+  /* 退避：第1次关7天，第2次关30天，第3次起永久隐藏自动横幅（仍可主动从入口打开） */
+  const next = count >= 3 ? {count, permanent:true} : {count, until: Date.now() + (count===1 ? 7 : 30)*86400000};
+  try{ localStorage.setItem(A2HS_KEY, JSON.stringify(next)); }catch(e){}
+}
+window.addEventListener("storage", e=>{ if(e.key === A2HS_KEY) refreshA2hs(); }); /* 多标签页退避态同步 */
+const A2HS_ICO = {
+  dots:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 0 18 13 13 0 0 1 0-18"/></svg>',
+  safari:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>',
+  addHome:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+};
+function renderA2hs(){
+  const e = detectInstallEnv();
+  const isInapp = e.env.indexOf("INAPP") === 0;
+  const dir = $("a2hsDir");
+  dir.hidden = !(isInapp && !e.desktop);
+  dir.querySelector("span").textContent =
+    e.env==="INAPP_WECHAT" ? "点微信右上角「···」开始" :
+    e.env==="INAPP_WECOM" ? "点右上角「···」，或直接复制网址" :
+    "点右上角菜单，或复制网址到浏览器";
+  $("btnA2hsInstall").hidden = !(e.env === "ANDROID_BIP" || e.env === "DESKTOP_BIP");
+  $("a2hsUrl").textContent = shareUrl();
+  const step = (n, txt, ico)=>'<div class="a2hs-step"><span class="a2hs-num">'+n+'</span><div class="a2hs-step-txt">'+txt+'</div><span class="a2hs-ico">'+A2HS_ICO[ico]+'</span></div>';
+  let lead = "", html = "";
+  if(isInapp && e.desktop){
+    lead = "电脑端微信内不能直接安装，复制网址到手机浏览器保存，或用默认浏览器打开：";
+    html = step(1,'点下方 <b>「复制网址」</b>','copy')
+         + step(2,'发到手机，用手机浏览器打开','globe')
+         + step(3,'手机浏览器 <b>「添加到主屏幕 / 安装应用」</b>','home');
+  } else if(isInapp){
+    if(e.ios){
+      lead = e.env==="INAPP_WECOM" ? "企业微信里不能直接保存，换到 Safari 保存到桌面：" : "微信里不能直接保存，三步换到 Safari 保存到桌面：";
+      html = step(1,'点右上角 <b>「···」</b>','dots')
+           + step(2,'选 <b>「在 Safari 中打开」</b><small>跳出微信，进入 Safari</small>','safari')
+           + step(3,'点底部 <b>分享 ⎋ →「添加到主屏幕」</b><small>桌面生成图标，离线可用</small>','share');
+    } else {
+      lead = e.env==="INAPP_WECOM" ? "企业微信里不能直接保存，换到浏览器保存到桌面：" : "微信里不能直接保存，三步换到浏览器保存到桌面：";
+      html = step(1,'点右上角 <b>「···」</b>','dots')
+           + step(2,'选 <b>「在浏览器打开」</b><small>若弹「打开方式」，选 Chrome 或系统浏览器</small>','globe')
+           + step(3,'点浏览器 <b>⋮ →「安装应用 / 添加到主屏幕」</b>','menu');
+    }
+  } else if(e.env === "IOS_SAFARI"){
+    lead = "把本应用添加到主屏幕，像 App 一样离线背单词：";
+    html = step(1,'点工具栏 <b>分享图标（方框 ↑）</b><small>iPhone 在底部，iPad 在顶部地址栏旁</small>','share')
+         + step(2,'向下滑动，点 <b>「添加到主屏幕」</b>','addHome')
+         + step(3,'点右上角 <b>「添加」</b><small>桌面生成图标，离线可用</small>','check');
+  } else if(e.env === "IOS_OTHER"){
+    lead = "iOS 上只有 Safari 能保存为独立 App，请换到 Safari：";
+    html = step(1,'点下方 <b>「复制网址」</b>','copy')
+         + step(2,'打开系统 <b>Safari</b>，粘贴打开','safari')
+         + step(3,'在 Safari 点 <b>分享 →「添加到主屏幕」</b>','share');
+  } else if(e.env === "ANDROID_BIP"){
+    lead = "可直接安装到桌面，或手动添加：";
+    html = step(1,'点上方 <b>「一键安装到桌面」</b>','home')
+         + step(2,'或点浏览器 <b>⋮ →「安装应用 / 添加到主屏幕」</b>','menu');
+  } else if(e.env === "ANDROID_MANUAL"){
+    lead = "把本应用添加到主屏幕，像 App 一样离线背单词：";
+    html = step(1,'点浏览器右上角 <b>⋮ / ≡</b>','menu')
+         + step(2,'点 <b>「安装应用」或「添加到主屏幕」</b>','home');
+  } else if(e.env === "DESKTOP_BIP"){
+    lead = "可直接安装到桌面：";
+    html = step(1,'点上方 <b>「一键安装到桌面」</b>','home');
+  } else {
+    lead = "复制网址，在手机浏览器打开后添加到主屏幕：";
+    html = step(1,'点下方 <b>「复制网址」</b>','copy')
+         + step(2,'在手机浏览器粘贴打开','globe')
+         + step(3,'浏览器菜单 <b>「添加到主屏幕 / 安装应用」</b>','home');
+  }
+  $("a2hsLead").textContent = lead;
+  $("a2hsSteps").innerHTML = html;
+}
+function refreshA2hs(){
+  const e = detectInstallEnv();
+  const hideEntry = e.env === "INSTALLED" || e.env === "LOCAL_FILE";
+  $("btnA2hs").hidden = hideEntry;
+  $("a2hsEntrySub").textContent =
+    e.env.indexOf("INAPP")===0 ? (e.desktop ? "电脑端 · 复制网址到手机保存" : "需用浏览器打开 · 微信里不能直接保存") :
+    e.env==="IOS_SAFARI" ? "分享 → 添加到主屏幕" :
+    e.env==="IOS_OTHER" ? "需用 Safari 打开" :
+    (e.env==="ANDROID_BIP"||e.env==="DESKTOP_BIP") ? "一键安装到桌面" :
+    e.env==="ANDROID_MANUAL" ? "浏览器菜单 → 添加到主屏幕" : "复制网址到手机浏览器";
+  /* D 横幅：仅移动端内置浏览器 + 未达退避期才显示；桌面微信/已装/普通浏览器不弹自动横幅 */
+  $("a2hsBanner").hidden = !(e.env.indexOf("INAPP")===0 && !e.desktop && !a2hsDismissed());
+}
+let a2hsLastFocus = null;
+function openA2hs(open, source, returnFocusEl){
+  const wasOpen = document.body.classList.contains("a2hs-open");
+  if(open === wasOpen) return; /* 幂等：未打开时关闭不抢焦点（backdrop/Escape 会频繁调关闭） */
+  document.body.classList.toggle("a2hs-open", open);
+  if(open){ a2hsSource = source || "banner"; a2hsLastFocus = returnFocusEl || document.activeElement; renderA2hs(); $("btnA2hsClose").focus(); }
+  else if(a2hsLastFocus && a2hsLastFocus.focus){ a2hsLastFocus.focus(); a2hsLastFocus = null; }
+}
+/* 设置入口先关设置抽屉，焦点归位到可见的顶栏设置按钮（而非已隐藏的入口本身） */
+$("btnA2hs").addEventListener("click", ()=>{ openSheet(false); openA2hs(true, "entry", $("btnSettings")); });
+$("btnA2hsClose").addEventListener("click", ()=>openA2hs(false));
+/* 仅横幅触发（或横幅当前可见）时「继续浏览」才计退避，避免设置主动打开误耗尽横幅退避次数 */
+$("btnA2hsContinue").addEventListener("click", ()=>{ if(a2hsSource === "banner" || !$("a2hsBanner").hidden) a2hsRecordDismiss(); openA2hs(false); refreshA2hs(); });
+$("btnA2hsCopy").addEventListener("click", ()=>copyShareUrl(shareUrl()));
+$("btnA2hsInstall").addEventListener("click", async ()=>{
+  if(!deferredPrompt){ renderA2hs(); return; }
+  const dp = deferredPrompt; deferredPrompt = null; /* 触发一次即置空，防重复调用抛错；浏览器再派发 BIP 可重新捕获 */
+  try{ dp.prompt(); const choice = await dp.userChoice; if(choice && choice.outcome === "dismissed") toast("已取消，也可按下方步骤手动添加"); }catch(e){}
+  refreshA2hs(); if(document.body.classList.contains("a2hs-open")) renderA2hs();
+});
+$("a2hsBanner").addEventListener("click", e=>{
+  if(e.target.closest(".a2hs-b-x")){ a2hsRecordDismiss(); refreshA2hs(); return; }
+  openA2hs(true, "banner");
+});
+/* 剪贴板被拒时点网址框即全选，便于手动长按复制 */
+$("a2hsUrl").addEventListener("click", function(){ try{ const r=document.createRange(); r.selectNodeContents(this); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }catch(e){} });
+/* aria-modal 轻量 Tab 焦点循环（首尾环绕） */
+document.addEventListener("keydown", e=>{
+  if(e.key !== "Tab" || !document.body.classList.contains("a2hs-open")) return;
+  const f = Array.from(document.querySelectorAll('#a2hsSheet button:not([hidden]):not([disabled]), #a2hsSheet [tabindex="0"]')).filter(el=>el.offsetParent !== null);
+  if(!f.length) return;
+  const first = f[0], last = f[f.length-1];
+  if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+});
+
 /* ---------------- misc ---------------- */
 let toastTimer = null;
 function toast(msg){
@@ -3110,8 +3388,8 @@ function toast(msg){
   toastTimer = setTimeout(()=>t.classList.remove("show"), 2400);
 }
 document.addEventListener("keydown", e=>{
-  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open") || document.body.classList.contains("sync-open") || document.body.classList.contains("offline-open") || document.body.classList.contains("sponsor-open")){
-    if(e.key==="Escape"){ openSheet(false); openAuth(false); openSync(false); openOffline(false); openSponsor(false); }
+  if(document.body.classList.contains("sheet-open") || document.body.classList.contains("auth-open") || document.body.classList.contains("sync-open") || document.body.classList.contains("offline-open") || document.body.classList.contains("sponsor-open") || document.body.classList.contains("a2hs-open")){
+    if(e.key==="Escape"){ openSheet(false); openAuth(false); openSync(false); openOffline(false); openSponsor(false); openA2hs(false); }
     return;
   }
   if(document.body.dataset.view !== "study") return;
