@@ -1,6 +1,8 @@
 /* 啪萨泰词卡 Service Worker（build.py 按内容哈希生成，勿手改） */
-const CACHE = "thai-cards-e934685d1d";
+const CACHE = "thai-cards-d2207e7ff5";
 const AUDIO_CACHE = "thai-cards-audio";
+const AUDIO_URLS = ["audio/85b70faf8d.json", "audio/e435994725.json", "audio/59eb5e64c7.json"];
+const AUDIO_MIGRATE = {"audio/l0.json": "audio/e435994725.json", "audio/l1.json": "audio/59eb5e64c7.json"};
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon.svg", "./favicon-32.png"];
 self.addEventListener("install", e => {
   /* 强制 no-cache 预缓存，避免 GitHub Pages max-age=600 把旧 HTTP 缓存灌入新版 SW */
@@ -13,6 +15,19 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
     .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k))))
+    /* 音频包键治理：旧序号键按迁移表搬到课名哈希键（保老用户离线音频）；不在当前清单的孤儿键清掉。
+       整块容错：配额满/单条缓存损坏等异常绝不拖垮 clients.claim()（新 SW 激活优先） */
+    .then(() => caches.open(AUDIO_CACHE).then(ac => ac.keys().then(reqs => Promise.all(reqs.map(req => {
+      const p = new URL(req.url).pathname;
+      const rel = p.slice(p.indexOf("/audio/") + 1);
+      if (AUDIO_MIGRATE[rel]) {
+        const dst = AUDIO_MIGRATE[rel];
+        return ac.match(dst).then(hit => hit ? null : ac.match(req).then(res => res ? ac.put(dst, res) : null))
+          .then(() => ac.delete(req));
+      }
+      if (AUDIO_URLS.indexOf(rel) < 0) return ac.delete(req);
+      return null;
+    })))).catch(() => {}))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
