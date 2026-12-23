@@ -280,8 +280,10 @@ body[data-view="list"] #view-list{display:flex}
 .card.dragging .face{box-shadow:var(--shadow-drag)}
 .card.enter{animation:cardIn .26s cubic-bezier(.22,1,.36,1)}
 @keyframes cardIn{from{transform:translateY(10px) scale(.96);opacity:0}to{transform:none;opacity:1}}
-.card.exit-ok{transform:translateX(120%) rotate(14deg)!important;opacity:0;transition:transform .18s cubic-bezier(.4,0,1,1),opacity .18s}
-.card.exit-no{transform:translateX(-120%) rotate(-14deg)!important;opacity:0;transition:transform .18s cubic-bezier(.4,0,1,1),opacity .18s}
+.card.exit-ok{transform:translateX(120%) rotate(14deg)!important;opacity:0;transition:transform var(--card-exit) cubic-bezier(.4,0,1,1),opacity var(--card-exit)}
+.card.exit-no{transform:translateX(-120%) rotate(-14deg)!important;opacity:0;transition:transform var(--card-exit) cubic-bezier(.4,0,1,1),opacity var(--card-exit)}
+body{--card-exit:.18s}
+body[data-speed="slow"]{--card-exit:.24s}
 .face{
   position:absolute;inset:0;background:var(--face-bg);border-radius:30px;box-shadow:var(--shadow);
   border:1px solid var(--card-line);
@@ -705,8 +707,13 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
 .switch.on{background:var(--lime)}
 .switch.on::after{left:23px}
 .seg{display:flex;background:var(--elev);border-radius:999px;padding:3px;gap:3px;flex:none}
-.seg button{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap}
+.seg button{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap;transition:background .15s,color .15s}
+.seg button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#segSpeed button{min-width:52px;min-height:34px}
+/* 深色下选中态抬升：避免 .on(--card) 比槽(--elev) 更暗造成「凹陷」错觉 */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button.on{background:#34362D;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08)}}
+:root[data-theme="dark"] .seg button.on{background:#34362D;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08)}
 .auth-provider{margin:10px 0 14px}
 .auth-provider button{flex:1;text-align:center}
 .sheet-danger{margin-top:18px;width:100%;height:48px;border-radius:999px;background:var(--no-soft);color:var(--no-text);font-size:15px;font-weight:600}
@@ -980,6 +987,13 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     </div>
   </div>
   <div class="set-row">
+    <div><div class="set-label">切卡速度</div><div class="set-desc" id="speedDesc" aria-live="polite">答后显义 0.45 秒切下张</div></div>
+    <div class="seg" id="segSpeed" role="radiogroup" aria-label="切卡速度">
+      <button type="button" role="radio" data-speed="slow" aria-checked="false">慢</button>
+      <button type="button" role="radio" data-speed="fast" aria-checked="true">快</button>
+    </div>
+  </div>
+  <div class="set-row">
     <div><div class="set-label">外观</div><div class="set-desc">默认跟随手机系统</div></div>
     <div class="seg" id="segTheme">
       <button data-theme="auto">自动</button>
@@ -1150,7 +1164,7 @@ LESSONS.forEach(L=>{
 function mergeSettings(target, src){
   if(!src || typeof src !== "object") return target;
   const bools = ["slow","auto","shuffle","rom","autoAudio"];
-  const enums = {mode:["th-zh","zh-th"], theme:["auto","light","dark"], swipe:["know-left","know-right"]};
+  const enums = {mode:["th-zh","zh-th"], theme:["auto","light","dark"], swipe:["know-left","know-right"], speed:["slow","fast"]};
   for(const k of bools){ if(typeof src[k]==="boolean") target[k]=src[k]; }
   for(const k in enums){ if(enums[k].indexOf(src[k])>=0) target[k]=src[k]; }
   return target;
@@ -1174,7 +1188,7 @@ function sanitizeEnvelope(data){
       seen: Math.floor(num(r.seen,0)), ok: Math.floor(num(r.ok,0)), wrong: r.wrong===true
     };
   }
-  const settings = mergeSettings({slow:false,auto:false,shuffle:false,rom:true,mode:"th-zh",theme:"auto",swipe:"know-left"}, data.settings);
+  const settings = mergeSettings({slow:false,auto:false,shuffle:false,rom:true,mode:"th-zh",theme:"auto",swipe:"know-left",speed:"fast"}, data.settings);
   let current = {type:"lesson", title:LESSONS[0].title};
   if(data.current && data.current.type==="wrong") current = {type:"wrong", title:"生词本"};
   else if(data.current && data.current.type==="lesson" && LESSONS.some(l=>l.title===data.current.title)) current = {type:"lesson", title:data.current.title};
@@ -1201,7 +1215,7 @@ function loadState(){
     updated: s.updated || 0,
     homeOpen: Array.isArray(s.homeOpen) ? s.homeOpen : null,
     offlineOpen: Array.isArray(s.offlineOpen) ? s.offlineOpen : null,
-    settings: mergeSettings({slow:false, auto:false, shuffle:false, rom:true, autoAudio:true, mode:"th-zh", theme:"auto", swipe:"know-left"}, s.settings)
+    settings: mergeSettings({slow:false, auto:false, shuffle:false, rom:true, autoAudio:true, mode:"th-zh", theme:"auto", swipe:"know-left", speed:"fast"}, s.settings)
   };
 }
 let S = loadState();
@@ -1780,8 +1794,8 @@ function rate(ok){
       session.pos++;
       if(session.pos >= session.queue.length){ showDone(false); }
       else renderCard();
-    }, 200);
-  }, 450);
+    }, S.settings.speed==="slow" ? 260 : 200);
+  }, S.settings.speed==="slow" ? 650 : 450);
 }
 
 /* ---------------- drag / tap ---------------- */
@@ -2155,9 +2169,12 @@ function syncSheet(){
   document.querySelectorAll("#segMode button").forEach(b=>b.classList.toggle("on", b.dataset.mode===S.settings.mode));
   document.querySelectorAll("#segTheme button").forEach(b=>b.classList.toggle("on", b.dataset.theme===S.settings.theme));
   document.querySelectorAll("#segSwipe button").forEach(b=>b.classList.toggle("on", b.dataset.swipe===S.settings.swipe));
+  document.querySelectorAll("#segSpeed button").forEach(b=>{ const on = b.dataset.speed===S.settings.speed; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
   $("swipeDesc").textContent = S.settings.swipe==="know-right" ? "右滑认识，左滑不认识" : "左滑认识，右滑不认识";
+  $("speedDesc").textContent = S.settings.speed==="slow" ? "答后显义 0.65 秒切下张" : "答后显义 0.45 秒切下张";
 }
 function applySwipe(){ document.body.dataset.swipe = S.settings.swipe; }
+function applySpeed(){ document.body.dataset.speed = S.settings.speed === "slow" ? "slow" : "fast"; }
 function applyTheme(){
   const t = S.settings.theme;
   if(t === "auto") delete document.documentElement.dataset.theme;
@@ -2201,6 +2218,11 @@ $("segSwipe").addEventListener("click", e=>{
   S.settings.swipe = b.dataset.swipe; save(); applySwipe(); syncSheet();
   if(session && session.pos < session.queue.length && document.body.dataset.view==="study") renderCard();
 });
+$("segSpeed").addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if(!b) return;
+  S.settings.speed = b.dataset.speed; save(); applySpeed(); syncSheet();
+});
 $("btnReset").addEventListener("click", ()=>{
   if(!confirm("确定清空全部学习进度？此操作不可恢复。")) return;
   S.words = {}; S.last = null; save(); openSheet(false);
@@ -2227,7 +2249,7 @@ function importProgressData(data){
   S.current = clean.current;
   S.settings = clean.settings;
   S.last = clean.last;
-  save(); applyTheme(); applySwipe(); updateBadge(); refreshAfterData();
+  save(); applyTheme(); applySwipe(); applySpeed(); updateBadge(); refreshAfterData();
   return true;
 }
 function importConfirmText(data){
@@ -2630,7 +2652,7 @@ async function ghPull(){
       S.settings = data.settings;
       S.last = data.last;
       S.updated = data.updated;
-      save(true); applyTheme(); applySwipe(); updateBadge(); refreshAfterData();
+      save(true); applyTheme(); applySwipe(); applySpeed(); updateBadge(); refreshAfterData();
       toast("已恢复云存档");
       GH.updated = S.updated; // M1：仅在真正应用了云数据时推进游标，否则会吞掉本机待推送的较新进度
     }
@@ -2775,6 +2797,7 @@ window.addEventListener("resize", fitThai);
 
 applyTheme();
 applySwipe();
+applySpeed();
 updateBadge();
 showView("home");
 syncGhUI();
