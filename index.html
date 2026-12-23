@@ -88,7 +88,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* 视觉风格 02-soft-gradient：暖白柔渐变·健康仪表盘（浅） + 暖炭暗夜同款渐变（深） */
 :root{
   --bg:#F5F4EF; --card:#FFFFFF; --elev:#F5F4EF;
-  --ad-grad:linear-gradient(100deg,#65A30D 0%,#059669 48%,#0284C7 100%);
+  --ad-grad:linear-gradient(100deg,#3F8E16 0%,#0A8579 52%,#245EE0 100%);
   --ink:#171715; --sub:#6E6D67; --muted:#9A9890; --line:#E8E6DF;
   --lime:#C8F135; --lime-ink:#1C2406;
   --brand:#22944B; --brand-soft:#EAF6EE; --brand-text:#2E7D4A;
@@ -2087,9 +2087,9 @@ function showView(v){
     v==="wrong" ? "生词本" :
     v==="list" ? "词表" : contextName();
   $("hdrTitle").classList.toggle("thai-ad", v==="home");
-  /* 首页顶栏为泰文广告体：读屏仍播报中文应用名；其余视图恢复文本播报 */
-  if(v==="home") $("hdrTitle").setAttribute("aria-label","啪萨泰词卡");
-  else $("hdrTitle").removeAttribute("aria-label");
+  /* 首页顶栏为泰文广告体：lang=th 保泰文整形/读屏语种，aria-label 仍播报中文应用名；其余视图恢复 */
+  if(v==="home"){ $("hdrTitle").setAttribute("lang","th"); $("hdrTitle").setAttribute("aria-label","啪萨泰词卡"); }
+  else { $("hdrTitle").removeAttribute("lang"); $("hdrTitle").removeAttribute("aria-label"); }
   if(v==="wrong") $("hdrCount").textContent = wrongIdx().length+" 词";
   else if(v==="list") $("hdrCount").textContent = WORDS.length+" 词";
   else if(v==="home") $("hdrCount").textContent = WORDS.length+" 词 · "+LESSONS.length+" 课";
