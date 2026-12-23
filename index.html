@@ -13,67 +13,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <title>啪萨泰词卡</title>
 <script>
-/* 临时启动诊断（排查 iOS 网页 App 模式崩溃，定位后移除） */
-(function(){
-  var shown=false;
-  function overlay(title,detail){
-    if(shown)return;shown=true;
-    var d=document.createElement('div');d.id='bootDiag';
-    d.style.cssText='position:fixed;inset:0;z-index:99999;background:#181914;color:#F2F1E8;font:13px/1.7 -apple-system,monospace;padding:28px 20px;overflow:auto;white-space:pre-wrap;word-break:break-all';
-    var h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:17px;font-weight:700;margin-bottom:14px;color:#FFD9A0';d.appendChild(h);
-    var p=document.createElement('div');p.textContent=detail;d.appendChild(p);
-    var b=document.createElement('button');b.textContent='重新加载';
-    b.style.cssText='margin-top:20px;padding:13px 26px;font-size:16px;border-radius:14px;border:none;background:#2E7D4A;color:#fff;display:block';
-    b.onclick=function(){location.reload();};d.appendChild(b);
-    /* D6 逃生门：卸载全部 SW + 清 thai-cards-* 缓存 + 重载，绕开旧 SW/截断直连网络拿新版（卡死设备唯一自助出口） */
-    var b2=document.createElement('button');b2.textContent='清除缓存并重载（修复卡死）';
-    b2.style.cssText='margin-top:12px;padding:13px 26px;font-size:16px;border-radius:14px;border:none;background:#B93A30;color:#fff;display:block';
-    b2.onclick=function(){
-      b2.disabled=true;b2.textContent='清理中…';
-      var done=function(){location.reload();};
-      try{
-        (navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([]))
-          .then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})
-          .then(function(){return caches.keys();})
-          .then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("thai-cards")===0;}).map(function(k){return caches.delete(k);}));})
-          .then(done).catch(done);
-      }catch(e){done();}
-    };d.appendChild(b2);
-    document.body.appendChild(d);
-  }
-  window.addEventListener('error',function(e){
-    if(window.__booted)return; /* 启动完成后偶发错误（含第三方注入脚本）不再弹全屏黑遮罩 */
-    if(!e.message)return; /* 跳过图片等资源加载错误 */
-    /* 跨源屏蔽错误（Script error. + 无文件名/行号）来自浏览器扩展/内容拦截器注入的第三方脚本：
-       本应用单文件零外链，自身内联脚本崩溃会带真实消息与行号，故忽略此类误报（独立App模式禁用扩展故桌面正常） */
-    if(e.message==='Script error.'||(!e.filename&&!e.lineno))return;
-    overlay('应用启动出错（JS 崩溃）',
-      '错误: '+(e.message||'')+'\n位置: '+(e.filename||'inline')+':'+(e.lineno||'?')+':'+(e.colno||'?')
-      +'\n\nUA: '+navigator.userAgent+'\nstandalone: '+(navigator.standalone===true)
-      +'\nhtmlLen: '+document.documentElement.outerHTML.length);
-  },true);
-  window.addEventListener('unhandledrejection',function(e){
-    if(window.__booted)return; /* 启动完成后不再因偶发异步拒绝弹出全屏黑遮罩 */
-    overlay('应用启动出错（异步）','原因: '+((e.reason&&e.reason.message)||e.reason||'未知'));
-  });
-  function check(){
-    if(window.__booted)return;
-    overlay('应用未能启动（JS 未运行）',
-      '主脚本存在: '+(!!document.getElementById('mainScript'))
-      +'\n末尾元素存在: '+(!!document.getElementById('fileImport'))
-      +'\n脚本数: '+document.scripts.length
-      +'\nhtmlLen: '+document.documentElement.outerHTML.length
-      +'\nreadyState: '+document.readyState
-      +'\nUA: '+navigator.userAgent
-      +'\nstandalone: '+(navigator.standalone===true)
-      +'\nSW: '+('serviceWorker' in navigator));
-  }
-  if(document.readyState==='complete')setTimeout(check,2500);
-  else window.addEventListener('load',function(){setTimeout(check,2500);});
-  setTimeout(check,8000); /* D6: 主脚本 hang（load 不触发）时的无条件兜底 */
-})();
-</script>
-<script>
 /* D6: SW 注册独立于主脚本（head，ES5）。主脚本截断/崩溃时此处仍执行，
    保证更新检查/自动重载存活，打破「脚本死→永不注册更新」死锁。 */
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
@@ -3441,7 +3380,7 @@ applySpeed();
 updateBadge();
 showView("home");
 syncGhUI();
-window.__booted = true; /* 启动诊断：UI 初始化完成标记 */
+window.__booted = true; /* UI 初始化完成标记（测试与启动时序引用） */
 /* 启动加载屏淡出：首页已渲染，双 rAF 确保应用帧先绘出再移除遮罩，避免闪黑 */
 (function(){ var s=document.getElementById("bootSplash"); if(!s) return;
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ s.classList.add("bye"); setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },360); }); });
