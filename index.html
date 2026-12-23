@@ -42,7 +42,11 @@
     document.body.appendChild(d);
   }
   window.addEventListener('error',function(e){
+    if(window.__booted)return; /* 启动完成后偶发错误（含第三方注入脚本）不再弹全屏黑遮罩 */
     if(!e.message)return; /* 跳过图片等资源加载错误 */
+    /* 跨源屏蔽错误（Script error. + 无文件名/行号）来自浏览器扩展/内容拦截器注入的第三方脚本：
+       本应用单文件零外链，自身内联脚本崩溃会带真实消息与行号，故忽略此类误报（独立App模式禁用扩展故桌面正常） */
+    if(e.message==='Script error.'||(!e.filename&&!e.lineno))return;
     overlay('应用启动出错（JS 崩溃）',
       '错误: '+(e.message||'')+'\n位置: '+(e.filename||'inline')+':'+(e.lineno||'?')+':'+(e.colno||'?')
       +'\n\nUA: '+navigator.userAgent+'\nstandalone: '+(navigator.standalone===true)
