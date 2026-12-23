@@ -280,8 +280,8 @@ body[data-view="list"] #view-list{display:flex}
 .card.dragging .face{box-shadow:var(--shadow-drag)}
 .card.enter{animation:cardIn .26s cubic-bezier(.22,1,.36,1)}
 @keyframes cardIn{from{transform:translateY(10px) scale(.96);opacity:0}to{transform:none;opacity:1}}
-.card.exit-ok{transform:translateX(120%) rotate(14deg)!important;opacity:0;transition:transform .24s cubic-bezier(.4,0,1,1),opacity .24s}
-.card.exit-no{transform:translateX(-120%) rotate(-14deg)!important;opacity:0;transition:transform .24s cubic-bezier(.4,0,1,1),opacity .24s}
+.card.exit-ok{transform:translateX(120%) rotate(14deg)!important;opacity:0;transition:transform .18s cubic-bezier(.4,0,1,1),opacity .18s}
+.card.exit-no{transform:translateX(-120%) rotate(-14deg)!important;opacity:0;transition:transform .18s cubic-bezier(.4,0,1,1),opacity .18s}
 .face{
   position:absolute;inset:0;background:var(--face-bg);border-radius:30px;box-shadow:var(--shadow);
   border:1px solid var(--card-line);
@@ -1780,8 +1780,8 @@ function rate(ok){
       session.pos++;
       if(session.pos >= session.queue.length){ showDone(false); }
       else renderCard();
-    }, 260);
-  }, 650);
+    }, 200);
+  }, 450);
 }
 
 /* ---------------- drag / tap ---------------- */
