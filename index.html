@@ -1627,11 +1627,13 @@ function pillOk(msg){
   pillShow('<span>' + msg + '</span>', "ok");
   pillTimer = setTimeout(pillHide, 800);
 }
-/* C4: bundle 形状校验（plain object、非空、值均 dataURI 字符串），防损坏缓存误标已加载 */
+/* C4: bundle 形状校验（plain object、非空、值均非空 dataURI 字符串），防损坏缓存误标已加载。
+   长度下限拒空 payload：字节数恰好相符但值为空的损坏缓存原可过 startsWith 静默载入无声（阿扎狸评估 Phase 1.4）；
+   真实音频最短 13463 chars，1000 阈值（约 750B）余量 13 倍，不会误拒真实包 */
 function isValidBundle(d){
   if(!d || typeof d !== "object" || Array.isArray(d)) return false;
   const ks = Object.keys(d); if(!ks.length) return false;
-  return ks.every(k => typeof d[k] === "string" && d[k].startsWith("data:audio/"));
+  return ks.every(k => typeof d[k] === "string" && d[k].startsWith("data:audio/") && d[k].length > 1000);
 }
 async function cacheEvict(url){
   try{ for(const k of await caches.keys()){ const c = await caches.open(k); if(await c.match(url)) await c.delete(url); } }catch(e){}
@@ -3444,7 +3446,9 @@ window.__booted = true; /* 启动诊断：UI 初始化完成标记 */
 (function(){ var s=document.getElementById("bootSplash"); if(!s) return;
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ s.classList.add("bye"); setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },360); }); });
 })();
-prefetchAllAudio(); /* 首次联网后台预取全部课音频包，保证一次联网后全离线 */
+/* 申请持久化存储桶：豁免 iOS ITP「7天无交互」整源清除与存储压力 LRU 驱逐（Safari 17+ 启发式授权），失败/不支持静默 */
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); }catch(e){}
+prefetchAllAudio(); /* autoAudio 开启时后台预取全部课音频包（默认关，省蜂窝流量）；只写缓存不解包进内存 */
 if(GH) ghPull();
 /* SW 注册/更新/自动重载已移至 head 独立脚本（主脚本崩溃时仍存活），此处不再重复注册 */
 </script>
