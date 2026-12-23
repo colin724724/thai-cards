@@ -609,8 +609,12 @@ body.standalone #tabbar{margin-bottom:calc(6px + var(--safe-b))}
 #view-home .lesson-list{flex:none;overflow:visible;padding:0}
 .home-cover{position:relative;padding:4px 2px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .cover-th{font-family:var(--thai);font-size:27px;font-weight:500;line-height:1.8;color:var(--brand-text);padding-block:.06em}
-/* 封面主视觉换为泰文产品名(长短语)：缩字号+多巴胺渐变呼应顶栏 */
-.cover-th.ad{font-size:24px;font-weight:600;background-image:var(--ad-grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+/* 封面主视觉长泰文单行缩排(UI裁定 clamp18-21/500)：有圈阅读体与顶栏无圈广告体材质对比；
+   渐变呼应用户选定；压不住下方24px中文主标题；<340px 仅词界(wbr)折行 */
+.cover-th.ad{font-size:clamp(18px,5.1vw,21px);font-weight:500;letter-spacing:0;padding-block:.08em;white-space:nowrap;
+  background-image:var(--ad-grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+@media (max-width:340px){.cover-th.ad{white-space:normal}}
+.home-cover>div:first-child{flex:1;min-width:0}
 .cover-title{font-size:24px;font-weight:400;letter-spacing:-.5px;margin-top:-4px}
 .cover-sub{font-size:11.5px;color:var(--sub);margin-top:3px}
 .cover-stat{text-align:right;padding-bottom:2px;flex:none}
@@ -969,7 +973,7 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
       <div class="home-scroll">
         <div class="home-cover">
           <div>
-            <div class="cover-th ad" lang="th">แฟลชการ์ดภาษาไทย</div>
+            <div class="cover-th ad" lang="th">แฟลชการ์ด<wbr>ภาษาไทย</div>
             <div class="cover-title">啪萨泰词卡</div>
             <div class="cover-sub">离线词卡 · 进度自动保存</div>
           </div>
