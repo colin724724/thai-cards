@@ -1,5 +1,5 @@
 /* 啪萨泰词卡 Service Worker（build.py 按内容哈希生成，勿手改） */
-const CACHE = "thai-cards-08fe445040";
+const CACHE = "thai-cards-810bffdab9";
 const AUDIO_CACHE = "thai-cards-audio";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon.svg", "./favicon-32.png"];
 self.addEventListener("install", e => {
