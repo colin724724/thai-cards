@@ -1,14 +1,22 @@
 /* 啪萨泰词卡 Service Worker（build.py 按内容哈希生成，勿手改） */
-const CACHE = "thai-cards-b823c8ee06";
+const CACHE = "thai-cards-30c6581b48";
 const AUDIO_CACHE = "thai-cards-audio";
 const AUDIO_URLS = ["audio/a7b2ef098d.json", "audio/85b70faf8d.json", "audio/e435994725.json", "audio/59eb5e64c7.json"];
 const AUDIO_MIGRATE = {"audio/l0.json": "audio/e435994725.json", "audio/l1.json": "audio/59eb5e64c7.json"};
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon.svg", "./favicon-32.png"];
 self.addEventListener("install", e => {
   /* 强制 no-cache 预缓存，避免 GitHub Pages max-age=600 把旧 HTTP 缓存灌入新版 SW */
+  /* H2: install 确定性 60s 超时——任一资产挂起则 abort→addAll reject→install 失败→redundant，
+     旧 SW 继续服务＋更新队列 60s 内必释放（WebKit 对 pending waitUntil 无明确时限，不可依赖浏览器超时）。
+     no-cache invariant 语义不变（每请求仍 cache:"no-cache"）。 */
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: "no-cache"}))))
+      .then(c => {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 60000);
+        return c.addAll(ASSETS.map(u => new Request(u, {cache: "no-cache", signal: ctl.signal})))
+          .finally(() => clearTimeout(t));
+      })
       .then(() => self.skipWaiting())
   );
 });

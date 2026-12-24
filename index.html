@@ -30,7 +30,7 @@ if(DEPRECATED.indexOf(location.hostname)>=0 && navigator.onLine!==false){ locati
    保证更新检查/自动重载存活，打破「脚本死→永不注册更新」死锁。 */
 else if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
   var hadController=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange",function(){ if(hadController) location.reload(); });
+  navigator.serviceWorker.addEventListener("controllerchange",function(){ if(hadController && !window.__updReload){ window.__updReload=true; location.reload(); } });
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){}); });
   var checkUpdate=function(){
     if(!navigator.serviceWorker.controller)return;
@@ -1878,23 +1878,38 @@ async function manualUpdate(){
   }
   if(!reg){ if(btn) btn.classList.remove("spinning"); toast("页面尚未就绪，请稍后再试"); return; }
   toast("正在检查更新…");
-  let found = false;
-  const onFound = ()=>{
-    found = true;
-    toast("发现新版本，正在更新…");
-    const nw = reg.installing;
-    if(nw) nw.addEventListener("statechange", ()=>{
-      if(nw.state === "activated") location.reload(); /* 与 head controllerchange 双保险，未受控首载也能刷新 */
+  /* H1 结算驱动：以 reg.update() 结算为准反馈，杜绝慢网假「已是最新」/吞错落假最新；
+     H3 共享重载守卫 __updReload 防 head+manual 双 reload。 */
+  let found = false, settled = false;
+  const doReload = ()=>{ if(window.__updReload) return; window.__updReload = true; location.reload(); };
+  const announce = ()=>{ if(!found){ found = true; toast("发现新版本，正在更新…"); } };
+  const watch = nw => {
+    if(!nw) return;
+    if(nw.state === "activated"){ doReload(); return; } /* 挂监听前已激活的竞态 */
+    nw.addEventListener("statechange", ()=>{
+      if(nw.state === "activated") doReload(); /* 与 head controllerchange 双保险，未受控首载也能刷新 */
       else if(nw.state === "redundant"){ toast("更新失败，请重试"); if(btn) btn.classList.remove("spinning"); }
     });
   };
+  const onFound = ()=>{ announce(); watch(reg.installing); };
   reg.addEventListener("updatefound", onFound);
-  try{ await reg.update(); }catch(e){}
-  setTimeout(()=>{
-    reg.removeEventListener("updatefound", onFound);
-    if(btn) btn.classList.remove("spinning");
-    if(!found && !reg.installing && !reg.waiting) toast("已是最新版本");
-  }, 1200);
+  if(reg.installing){ announce(); watch(reg.installing); } /* G2：点击前已在 installing */
+  const safety = setTimeout(()=>{
+    if(!settled && !found && !reg.installing && !reg.waiting){
+      toast("检查超时，请重试"); reg.removeEventListener("updatefound", onFound);
+      if(btn) btn.classList.remove("spinning");
+    }
+  }, 20000);
+  const stop = ()=>{ reg.removeEventListener("updatefound", onFound); if(btn) btn.classList.remove("spinning"); };
+  try{
+    await reg.update();
+    settled = true; clearTimeout(safety);
+    if(found || reg.installing || reg.waiting){ announce(); watch(reg.installing); } /* 保持「正在更新」，直查 installing */
+    else { toast("已是最新版本"); stop(); }
+  }catch(e){
+    settled = true; clearTimeout(safety);
+    toast("检查失败，请检查网络后重试"); stop();
+  }
 }
 $("btnUpdate").addEventListener("click", manualUpdate);
 
