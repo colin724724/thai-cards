@@ -13,9 +13,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <title>啪萨泰词卡</title>
 <script>
+/* D7: 规范域名迁移。换域名前添加的桌面图标仍停在 github.io 旧源——旧源 SW 更新检查因 301 跨域被拒、
+   导航又被旧 SW 缓存优先拦截，永久滞留旧版（网页版却常新）。B1 防旧链接落旧源、并为未来再次换域立规矩
+   （未来换域须先发 B1 等客户端更新、再切 301）。离线守卫防把旧源离线用户踢到未缓存新域白屏；命中即跳、
+   跳过旧源 SW 注册。ES5、先于 SW 注册；本地/新源不触发。 */
+if(location.hostname==="colin724724.github.io" && navigator.onLine!==false){ location.replace("https://learnthai.nsddd.xyz"+location.pathname.replace(/^\/thai-cards(\/|$)/,"/")+location.search+location.hash); }
 /* D6: SW 注册独立于主脚本（head，ES5）。主脚本截断/崩溃时此处仍执行，
    保证更新检查/自动重载存活，打破「脚本死→永不注册更新」死锁。 */
-if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+else if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
   var hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange",function(){ if(hadController) location.reload(); });
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){}); });
