@@ -1,5 +1,5 @@
 /* 啪萨泰词卡 Service Worker（build.py 按内容哈希生成，勿手改） */
-const CACHE = "thai-cards-30c6581b48";
+const CACHE = "thai-cards-22be8fe866";
 const AUDIO_CACHE = "thai-cards-audio";
 const AUDIO_URLS = ["audio/a7b2ef098d.json", "audio/85b70faf8d.json", "audio/e435994725.json", "audio/59eb5e64c7.json"];
 const AUDIO_MIGRATE = {"audio/l0.json": "audio/e435994725.json", "audio/l1.json": "audio/59eb5e64c7.json"};

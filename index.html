@@ -1151,6 +1151,10 @@ body.sheet-open #sheetBackdrop,body.auth-open #sheetBackdrop,body.sync-open #she
     <button class="switch" id="swRom" role="switch" aria-label="罗马音注音"></button>
   </div>
   <div class="set-row">
+    <div><div class="set-label">匿名访客统计</div><div class="set-desc">仅记"某匿名设备今天来过"·每天一次·可关</div></div>
+    <button class="switch" id="swStats" role="switch" aria-label="匿名访客统计"></button>
+  </div>
+  <div class="set-row">
     <div><div class="set-label">学习方向</div><div class="set-desc">看泰语想中文，或反过来</div></div>
     <div class="seg" id="segMode">
       <button data-mode="th-zh">泰→中</button>
@@ -1377,7 +1381,7 @@ LESSONS.forEach(L=>{
 /* settings 白名单合并：只收已知键＋类型/取值校验，杜绝 __proto__ 等原型链注入 */
 function mergeSettings(target, src){
   if(!src || typeof src !== "object") return target;
-  const bools = ["slow","auto","shuffle","rom","autoAudio"];
+  const bools = ["slow","auto","shuffle","rom","autoAudio","stats"];
   const enums = {mode:["th-zh","zh-th"], theme:["auto","light","dark"], swipe:["know-left","know-right"], speed:["slow","fast"]};
   for(const k of bools){ if(typeof src[k]==="boolean") target[k]=src[k]; }
   for(const k in enums){ if(enums[k].indexOf(src[k])>=0) target[k]=src[k]; }
@@ -1402,7 +1406,7 @@ function sanitizeEnvelope(data){
       seen: Math.floor(num(r.seen,0)), ok: Math.floor(num(r.ok,0)), wrong: r.wrong===true
     };
   }
-  const settings = mergeSettings({slow:false,auto:false,shuffle:false,rom:true,autoAudio:false,mode:"th-zh",theme:"light",swipe:"know-left",speed:"fast"}, data.settings);
+  const settings = mergeSettings({slow:false,auto:false,shuffle:false,rom:true,autoAudio:false,stats:true,mode:"th-zh",theme:"light",swipe:"know-left",speed:"fast"}, data.settings);
   let current = {type:"lesson", title:LESSONS[0].title};
   if(data.current && data.current.type==="wrong") current = {type:"wrong", title:"生词本"};
   else if(data.current && data.current.type==="lesson" && LESSONS.some(l=>l.title===data.current.title)) current = {type:"lesson", title:data.current.title};
@@ -1424,7 +1428,7 @@ function sanitizeEnvelope(data){
 function loadState(){
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){}
-  const settings = mergeSettings({slow:false, auto:false, shuffle:false, rom:true, autoAudio:false, mode:"th-zh", theme:"light", swipe:"know-left", speed:"fast"}, s.settings);
+  const settings = mergeSettings({slow:false, auto:false, shuffle:false, rom:true, autoAudio:false, stats:true, mode:"th-zh", theme:"light", swipe:"know-left", speed:"fast"}, s.settings);
   /* 默认主题改浅色：旧默认「自动」一次性迁移到浅色并落盘；标记防重复迁移，此后用户再选「自动」仍尊重 */
   try{
     if(localStorage.getItem("thaiCards.themeLight") !== "1"){
@@ -2636,6 +2640,7 @@ function syncSheet(){
   $("swShuffle").classList.toggle("on", S.settings.shuffle);
   $("swRom").classList.toggle("on", S.settings.rom);
   $("swAutoAudio").classList.toggle("on", S.settings.autoAudio);
+  $("swStats").classList.toggle("on", S.settings.stats);
   document.querySelectorAll("#segMode button").forEach(b=>b.classList.toggle("on", b.dataset.mode===S.settings.mode));
   document.querySelectorAll("#segTheme button").forEach(b=>b.classList.toggle("on", b.dataset.theme===S.settings.theme));
   document.querySelectorAll("#segSwipe button").forEach(b=>b.classList.toggle("on", b.dataset.swipe===S.settings.swipe));
@@ -2675,7 +2680,7 @@ function bindSwitch(id, key){
     }
   });
 }
-bindSwitch("swSlow","slow"); bindSwitch("swAuto","auto"); bindSwitch("swShuffle","shuffle"); bindSwitch("swRom","rom"); bindSwitch("swAutoAudio","autoAudio");
+bindSwitch("swSlow","slow"); bindSwitch("swAuto","auto"); bindSwitch("swShuffle","shuffle"); bindSwitch("swRom","rom"); bindSwitch("swAutoAudio","autoAudio"); bindSwitch("swStats","stats");
 $("segMode").addEventListener("click", e=>{
   const b = e.target.closest("button");
   if(!b) return;
@@ -3446,6 +3451,27 @@ window.__booted = true; /* UI 初始化完成标记（测试与启动时序引�
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); }catch(e){}
 prefetchAllAudio(); /* autoAudio 开启时后台预取全部课音频包（默认关，省蜂窝流量）；只写缓存不解包进内存 */
 if(GH) ghPull();
+/* SLS 匿名访客统计：仅记「某匿名设备今天来过」。匿名 UUID 独立 key（不进学习存档、不上云），
+   每天一次、离线跳过、设置可关、失败静默不影响背词；不采集任何个人身份/学习进度。 */
+function trackVisit(){
+  try{
+    if(!S.settings.stats) return;
+    if(location.hostname !== "learnthai.nsddd.xyz") return; /* 只计规范域真实访客；本地/局域网/预览不产生假数据 */
+    if(navigator.onLine === false) return;
+    const d = new Date(), day = d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+    if(localStorage.getItem("thaiCards.vday") === day) return;
+    let vid = localStorage.getItem("thaiCards.vid");
+    if(!vid){
+      vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : "v-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+      localStorage.setItem("thaiCards.vid", vid);
+    }
+    localStorage.setItem("thaiCards.vday", day);
+    const img = new Image();
+    img.src = "https://thai-cards-stats.cn-hangzhou.log.aliyuncs.com/logstores/visits/track.gif?APIVersion=0.6.0&__topic__=visit&vid="+encodeURIComponent(vid);
+  }catch(e){}
+}
+trackVisit();
 /* SW 注册/更新/自动重载已移至 head 独立脚本（主脚本崩溃时仍存活），此处不再重复注册 */
 </script>
 </body>
