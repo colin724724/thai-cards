@@ -13,11 +13,19 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <title>啪萨泰词卡</title>
 <script>
-/* D7: 规范域名迁移。换域名前添加的桌面图标仍停在 github.io 旧源——旧源 SW 更新检查因 301 跨域被拒、
-   导航又被旧 SW 缓存优先拦截，永久滞留旧版（网页版却常新）。B1 防旧链接落旧源、并为未来再次换域立规矩
-   （未来换域须先发 B1 等客户端更新、再切 301）。离线守卫防把旧源离线用户踢到未缓存新域白屏；命中即跳、
-   跳过旧源 SW 注册。ES5、先于 SW 注册；本地/新源不触发。 */
-if(location.hostname==="colin724724.github.io" && navigator.onLine!==false){ location.replace("https://learnthai.nsddd.xyz"+location.pathname.replace(/^\/thai-cards(\/|$)/,"/")+location.search+location.hash); }
+/* D7/B1: 规范域名迁移（预置式重定向，架构师裁定泛化版）。
+   根因：换域前添加的桌面图标停在旧源；旧源 SW 更新检查因 301 跨域被拒(SecurityError)、导航又被旧 SW
+   缓存优先拦截、回填跨 301 回 opaqueredirect 被拒 → 永久滞留（standalone 豁免 ITP 使缓存永不被驱逐）。
+   机制：DEPRECATED 旧源命中且在线 → location.replace 到 CANONICAL（替换历史项、跨源不被旧 SW 拦截）。
+   迁移 runbook（关键纪律，绝不可先切 301 再补 B1）：换域 X→Y 时 ①先立 Y 验证全功能；②把 CANONICAL=Y、
+   DEPRECATED 含 X 的 HTML 预置部署到 X（此时 X 同源更新仍正常）待客户端缓存传播；③再切 X 的 301→Y 兜底。
+   301 后旧源缓存冻结、B1 永远进不去，故 B1 只在切 301 前预置才救得了该源客户端；存量已滞留者唯一 remedy=
+   先备份进度→删旧图标→Safari 开 CANONICAL 重加→恢复（localStorage 按源隔离）。
+   离线守卫防把旧源离线用户踢到未缓存新域白屏；命中即跳、跳过旧源 SW 注册。ES5、先于 SW 注册；
+   仅 DEPRECATED 显式清单命中（不误跳 LAN/预览/dev/本地），CANONICAL 与本地 inert。 */
+var CANONICAL="learnthai.nsddd.xyz";
+var DEPRECATED=["colin724724.github.io"];
+if(DEPRECATED.indexOf(location.hostname)>=0 && navigator.onLine!==false){ location.replace("https://"+CANONICAL+location.pathname.replace(/^\/thai-cards(\/|$)/,"/")+location.search+location.hash); }
 /* D6: SW 注册独立于主脚本（head，ES5）。主脚本截断/崩溃时此处仍执行，
    保证更新检查/自动重载存活，打破「脚本死→永不注册更新」死锁。 */
 else if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
