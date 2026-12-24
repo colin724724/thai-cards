@@ -642,15 +642,39 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 .dot-master{background:var(--ok)} .dot-learning{background:var(--amber-fill)} .dot-new{background:var(--muted);opacity:.5}
 .list-rows{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px calc(20px + var(--safe-b))}
 .group-hdr{
-  display:flex;align-items:center;gap:6px;cursor:pointer;
-  font-size:12.5px;font-weight:500;color:var(--sub);padding:5px 4px 6px 12px;margin-left:10px;
-  position:sticky;top:54px;z-index:2;background:var(--bg);
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  min-height:46px;padding:10px 12px 10px 14px;margin:0 0 8px;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  /* 顶部 -6px var(--bg) 遮罩封住 book-hdr(50px) 与 top:54px 间的 4px 缝隙，防滚动透字 */
+  box-shadow:0 -6px 0 2px var(--bg),var(--shadow);
+  font-size:14px;font-weight:600;color:var(--ink);
+  position:sticky;top:54px;z-index:2;
+  transition:transform .1s,border-color .15s;
 }
+.group-hdr:active{transform:scale(.985)}
+.group-hdr:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* 长课名防挤爆计数胶囊 */
+.group-hdr>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .group-hdr small{font-weight:400;margin-left:2px;opacity:.8}
 .grp-chev{width:14px;height:14px;flex:none;opacity:.7;transition:transform .15s ease}
-.group-hdr.open .grp-chev{transform:rotate(90deg)}
 .grp-count{margin-left:auto;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
-.group-rows{padding-top:2px;margin-left:16px;padding-left:12px;border-left:1.5px solid var(--tree-line)}
+/* L2 课行独立圆角子卡：掌握数改轻胶囊、箭头 24px 轻圆底（书卡 28px 小一档），展开态品牌色高亮 */
+.group-hdr .grp-count{
+  margin-left:auto;flex:none;
+  padding:3px 9px;border-radius:999px;
+  background:var(--chip-bg);color:var(--chip-ink);
+  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;
+}
+.group-hdr .grp-chev{
+  width:24px;height:24px;padding:5px;flex:none;
+  background:var(--elev);border-radius:50%;color:var(--sub);opacity:1;
+  transition:transform .15s ease,background .15s ease,color .15s ease;
+}
+.group-hdr.open{border-color:var(--tree-line)}
+.group-hdr.open .grp-count{background:var(--brand-soft);color:var(--brand-text)}
+.group-hdr.open .grp-chev{background:var(--brand-soft);color:var(--brand-text);transform:rotate(90deg)}
+/* 树线对齐课卡左文字起线(14px)，展开词条挂卡片外（防卡套卡臃肿） */
+.group-rows{padding:2px 0 4px 12px;margin-left:14px;border-left:1.5px solid var(--tree-line)}
 .book-hdr{
   display:flex;align-items:center;gap:10px;cursor:pointer;
   background:var(--card);border-radius:22px;box-shadow:var(--shadow);
@@ -660,7 +684,7 @@ body.sponsor-open #sponsorModal{transform:translate(-50%,-50%) scale(1);opacity:
 }
 .book-hdr:active{transform:scale(.985)}
 .book-hdr.open .grp-chev{transform:rotate(90deg)}
-.book-body{margin-left:10px;padding-left:12px}
+.book-body{margin-left:6px;padding-left:10px}
 .row{
   display:flex;align-items:center;gap:11px;background:var(--card);
   border-radius:22px;padding:10px 14px;margin-bottom:8px;box-shadow:var(--shadow);
@@ -1374,6 +1398,7 @@ function sanitizeEnvelope(data){
   if(l && typeof l==="object" && l.type==="lesson" && Array.isArray(l.queue) && l.queue.length &&
      l.queue.every(i=>Number.isInteger(i)&&i>=0&&i<WORDS.length&&WORDS[i].lesson===l.title) &&
      Number.isInteger(l.pos) && l.pos>=0 && l.pos<l.queue.length &&
+     (l.pos>0 || Math.floor(Number(l.ok)||0)>0 || Math.floor(Number(l.no)||0)>0) &&
      LESSONS.some(x=>x.title===l.title)){
     last = {type:"lesson", title:l.title, queue:l.queue.slice(), pos:l.pos,
       total:Number.isInteger(l.total)?l.total:l.queue.length, ok:Math.floor(Number(l.ok)||0), no:Math.floor(Number(l.no)||0),
@@ -2317,10 +2342,12 @@ function resumable(){
   const l = S.last;
   return l && l.type==="lesson" && Array.isArray(l.queue) && l.queue.length &&
     Number.isInteger(l.pos) && l.pos>=0 && l.pos<l.queue.length &&
+    (l.pos>0 || (l.ok||0)>0 || (l.no||0)>0) &&
     l.queue.every(i=>Number.isInteger(i)&&i>=0&&i<WORDS.length&&WORDS[i].lesson===l.title) ? l : null;
 }
 function rememberPos(){
-  if(!session || S.current.type!=="lesson") return;
+  /* 零答题不写快照：进课未答即退出不应产生「继续上次」幻影断点（首页应保持「今日学习/开始」） */
+  if(!session || S.current.type!=="lesson" || !(session.pos>0 || session.ok || session.no)) return;
   S.last = {type:"lesson", title:S.current.title, queue:session.queue, pos:session.pos,
     total:session.total, ok:session.ok, no:session.no, wrong:[...session.wrong], results:(session.results||[]).slice()};
 }
